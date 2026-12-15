@@ -100,6 +100,47 @@ footer{text-align:center;padding:15px 0;color:#766b8e;font-size:11px}
 .daily-loading{padding:18px 5px;text-align:center;color:#8e829f;font-size:13px}
 .daily-complete{margin-top:12px;color:#e7c16e;font-size:12px;text-align:center}
 
+/* ЕЖЕДНЕВНЫЙ БОНУС */
+.login-bonus{
+    padding:18px;
+    margin-bottom:17px;
+    border:1px solid #8b65b8;
+    border-radius:17px;
+    background:linear-gradient(135deg,#382451,#211832);
+}
+.login-bonus h2{
+    margin:0 0 8px;
+    color:#f0d58b;
+    font-size:19px;
+}
+.login-bonus p{
+    margin:0 0 14px;
+    color:#b9accd;
+    font-size:12px;
+    line-height:1.5;
+}
+.login-bonus-amount{
+    margin:12px 0;
+    color:#f0c86c;
+    font-size:26px;
+    font-weight:bold;
+    text-align:center;
+}
+.login-bonus button{
+    background:linear-gradient(135deg,#e0b84f,#bc7623);
+    color:#21152c;
+}
+.login-bonus button.claimed{
+    background:#245c43;
+    color:#b7f5d1;
+}
+.login-bonus-status{
+    margin-top:10px;
+    color:#b9accd;
+    font-size:11px;
+    text-align:center;
+}
+
 @media(max-width:390px){
     .upgrade-grid{grid-template-columns:1fr}
     .upgrade-card p{min-height:0}
@@ -121,6 +162,16 @@ footer{text-align:center;padding:15px 0;color:#766b8e;font-size:11px}
 <div class="balance-label">ТВОЙ БАЛАНС</div>
 <strong id="balance">Загрузка...</strong>
 </div>
+
+<section class="login-bonus">
+    <h2>🎁 Ежедневный бонус</h2>
+    <p>Заходи в игру каждый день и забирай бесплатные монеты!</p>
+    <div class="login-bonus-amount">+10 000 🪙</div>
+    <button id="daily-bonus-button" disabled>ЗАГРУЗКА...</button>
+    <div id="daily-bonus-status" class="login-bonus-status">
+        Проверяем доступность бонуса...
+    </div>
+</section>
 
 <section class="panel">
 <h2>Генератор</h2>
@@ -255,7 +306,8 @@ const state = {
     purchaseRequestId: null,
     upgrades: null,
     upgradeRequestIds: {speed: null, luck: null},
-    dailyTasks: []
+    dailyTasks: [],
+    dailyLoginReward: null
 };
 
 function formatCoins(value) {
@@ -331,6 +383,7 @@ function updateInterface() {
     renderStorageShop();
     renderUpgradeShop();
     renderDailyTasks();
+    renderDailyLoginReward();
 }
 
 function displayNumber(item, options = {}) {
@@ -369,6 +422,95 @@ function displayNumber(item, options = {}) {
 function hideResult() {
     $("result").classList.add("hidden");
     $("result-actions").classList.remove("hidden");
+}
+
+/* ЕЖЕДНЕВНЫЙ БОНУС */
+
+function renderDailyLoginReward() {
+    const button = $("daily-bonus-button");
+    const status = $("daily-bonus-status");
+
+    if (!button || !status) return;
+
+    const bonus = state.dailyLoginReward;
+
+    if (!state.player || !bonus) {
+        button.textContent = "НЕДОСТУПНО";
+        button.className = "";
+        button.disabled = true;
+        status.textContent = "Открой игру через Telegram.";
+        return;
+    }
+
+    if (bonus.claimed || !bonus.available) {
+        button.textContent = "БОНУС ПОЛУЧЕН";
+        button.className = "claimed";
+        button.disabled = true;
+        status.textContent = "Возвращайся завтра за новой наградой!";
+        return;
+    }
+
+    button.textContent = "ЗАБРАТЬ 10 000 🪙";
+    button.className = "";
+    button.disabled = state.busy;
+    status.textContent = "Твой ежедневный бонус уже ждёт тебя!";
+}
+
+async function claimDailyLoginReward() {
+    if (
+        !state.player ||
+        state.busy ||
+        !tg?.initData ||
+        !state.dailyLoginReward?.available
+    ) return;
+
+    state.busy = true;
+    updateInterface();
+    setStatus("Получаем ежедневный бонус...");
+
+    try {
+        const data = await apiRequest("/api/daily-reward/claim", {
+            initData: tg.initData
+        });
+
+        if (typeof data.balance === "number") {
+            setBalance(data.balance);
+        }
+
+        state.dailyLoginReward = {
+            reward: Number(data.reward || 10000),
+            claimed: true,
+            available: false
+        };
+
+        renderDailyLoginReward();
+
+        setStatus("Ежедневный бонус получен: " + formatCoins(data.reward));
+
+        tg?.HapticFeedback?.notificationOccurred("success");
+        tg?.showAlert?.(
+            "Ежедневный бонус получен!\n+" +
+            formatCoins(data.reward)
+        );
+    } catch (error) {
+        if (typeof error.data?.balance === "number") {
+            setBalance(error.data.balance);
+        }
+
+        if (error.data?.claimed) {
+            state.dailyLoginReward = {
+                reward: Number(error.data.reward || 10000),
+                claimed: true,
+                available: false
+            };
+        }
+
+        setStatus(error.message);
+        tg?.showAlert?.(error.message);
+    } finally {
+        state.busy = false;
+        updateInterface();
+    }
 }
 
 /* ЕЖЕДНЕВНЫЕ ЗАДАНИЯ */
@@ -883,6 +1025,7 @@ async function loadPlayer() {
         $("balance").textContent = "—";
         renderStorageShop();
         renderDailyTasks();
+        renderDailyLoginReward();
         return;
     }
 
@@ -899,12 +1042,14 @@ async function loadPlayer() {
         state.storageSlots = Number(data.storageSlots || data.player.storage_slots || 1);
         state.upgrades = data.upgrades || null;
         state.dailyTasks = Array.isArray(data.dailyTasks) ? data.dailyTasks : [];
+        state.dailyLoginReward = data.dailyLoginReward || null;
 
         setBalance(data.player.balance);
         setStatus("Игрок: " + (data.player.first_name || "Игрок"));
 
         renderStorage();
         renderDailyTasks();
+        renderDailyLoginReward();
 
         if (state.pendingNumber) {
             displayNumber(state.pendingNumber, {
@@ -1086,6 +1231,7 @@ async function sellStoredNumber(numberId) {
 $("generate").addEventListener("click", generate);
 $("keep").addEventListener("click", keepNumber);
 $("sell").addEventListener("click", sellNumber);
+$("daily-bonus-button").addEventListener("click", claimDailyLoginReward);
 
 loadPlayer();
 </script>
