@@ -41,7 +41,7 @@
             color: #e7c16e;
             font-size: 25px;
             letter-spacing: 1px;
-            text-shadow: 0 0 18px #bd8cff55;
+            text-shadow: 0 0 18px #bd8aff55;
         }
 
         header p {
@@ -182,7 +182,7 @@
             justify-content: center;
             position: relative;
             min-height: 78px;
-            padding: 12px 8px;
+            padding: 12px 45px 12px 8px;
             margin: 5px 0 18px;
             overflow: hidden;
             border: 4px solid #b8b8b8;
@@ -310,7 +310,7 @@
         }
 
         .stored-card {
-            padding: 13px;
+            padding: 14px;
             margin-top: 11px;
             border: 1px solid #493468;
             border-radius: 12px;
@@ -340,7 +340,21 @@
             margin-top: 9px;
             color: #aaa1c2;
             font-size: 11px;
-            line-height: 1.6;
+            line-height: 1.7;
+        }
+
+        .stored-price {
+            margin-top: 8px;
+            color: #e7c16e;
+            font-size: 12px;
+        }
+
+        .sell-stored-button {
+            margin-top: 12px;
+            padding: 11px;
+            background: linear-gradient(135deg, #bd743b, #9b492d);
+            color: white;
+            font-size: 12px;
         }
 
         .empty-storage {
@@ -361,6 +375,10 @@
             text-align: center;
         }
 
+        .result-card.visible {
+            animation: appear 0.3s ease;
+        }
+
         @keyframes appear {
             from {
                 opacity: 0;
@@ -371,10 +389,6 @@
                 opacity: 1;
                 transform: translateY(0);
             }
-        }
-
-        .result-card.visible {
-            animation: appear 0.3s ease;
         }
     </style>
 </head>
@@ -425,7 +439,8 @@
         <div id="rarity" class="rarity">Обычный</div>
 
         <div class="plate">
-            <span id="number">А000АА 00</span>
+            <span id="number">А000АА</span>
+
             <span class="plate-region">
                 <strong id="region">00</strong>
                 <small>RUS</small>
@@ -476,6 +491,7 @@
     <!-- ХРАНИЛИЩЕ -->
 
     <section class="panel">
+
         <h2>Моё хранилище</h2>
 
         <div class="storage-info">
@@ -496,6 +512,7 @@
                 Пока в хранилище нет номеров.
             </div>
         </div>
+
     </section>
 
     <footer>
@@ -534,16 +551,6 @@
         epic: "epic",
         legendary: "legendary"
     };
-
-    function escapeHtml(value) {
-        return String(value ?? "").replace(/[&<>"']/g, char => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        })[char]);
-    }
 
     function formatCoins(value) {
         return Number(value).toLocaleString("ru-RU") + " 🪙";
@@ -613,6 +620,16 @@
         return data;
     }
 
+    function confirmAction(message) {
+        if (tg?.showConfirm) {
+            return new Promise(resolve => {
+                tg.showConfirm(message, resolve);
+            });
+        }
+
+        return Promise.resolve(window.confirm(message));
+    }
+
     function updateInterface() {
         const hasPending = Boolean(state.pendingNumber);
 
@@ -625,11 +642,13 @@
         $("sell").disabled =
             state.busy || !hasPending;
 
-        if (hasPending) {
-            $("generate").textContent = "СНАЧАЛА РЕШИ СУДЬБУ НОМЕРА";
-        } else {
-            $("generate").textContent = "ГЕНЕРИРОВАТЬ";
-        }
+        $("generate").textContent = hasPending
+            ? "СНАЧАЛА РЕШИ СУДЬБУ НОМЕРА"
+            : "ГЕНЕРИРОВАТЬ";
+
+        document.querySelectorAll(".sell-stored-button").forEach(button => {
+            button.disabled = state.busy;
+        });
     }
 
     // ========================================
@@ -699,7 +718,7 @@
     }
 
     // ========================================
-    // ОТОБРАЖЕНИЕ ХРАНИЛИЩА
+    // ХРАНИЛИЩЕ
     // ========================================
 
     function renderStorage() {
@@ -731,7 +750,6 @@
 
         for (const item of state.storedNumbers) {
             const card = document.createElement("div");
-
             card.className = "stored-card";
 
             const top = document.createElement("div");
@@ -756,15 +774,38 @@
                 "ID: " + item.id +
                 " · Чистота: " + c.cleanliness + "%" +
                 " · Износ: " + c.wear + "%" +
+                " · Возраст: " + c.age + " лет" +
                 " · Сохранность: " + c.preservation + "%";
 
-            card.append(top, details);
+            const price = document.createElement("div");
+            price.className = "stored-price";
+
+            const range = item.baseSellPrice || {};
+
+            price.textContent =
+                "Базовая цена: " +
+                Number(range.min || 0).toLocaleString("ru-RU") +
+                " – " +
+                Number(range.max || 0).toLocaleString("ru-RU") +
+                " 🪙";
+
+            const sellButton = document.createElement("button");
+            sellButton.className = "sell-stored-button";
+            sellButton.textContent = "ПРОДАТЬ НОМЕР";
+            sellButton.dataset.numberId = item.id;
+            sellButton.disabled = state.busy;
+
+            sellButton.addEventListener("click", () => {
+                sellStoredNumber(item.id);
+            });
+
+            card.append(top, details, price, sellButton);
             list.appendChild(card);
         }
     }
 
     // ========================================
-    // ВОССТАНОВЛЕНИЕ ИГРОКА
+    // ЗАГРУЗКА ИГРОКА
     // ========================================
 
     async function loadPlayer() {
@@ -897,7 +938,7 @@
     }
 
     // ========================================
-    // СОХРАНЕНИЕ НОМЕРА
+    // СОХРАНЕНИЕ ВЫПАВШЕГО НОМЕРА
     // ========================================
 
     async function keepNumber() {
@@ -925,7 +966,6 @@
             );
 
             state.pendingNumber = null;
-
             state.storageSlots = Number(data.storageSlots);
 
             state.storedNumbers = [
@@ -936,16 +976,14 @@
             ];
 
             setBalance(data.balance);
-
             renderStorage();
 
             displayNumber(data.number, {
                 showActions: false,
                 heading: "НОМЕР СОХРАНЁН",
                 note:
-                    "Номер успешно помещён в хранилище. " +
-                    "Занято мест: " + data.storageUsed +
-                    " из " + MAX_STORAGE + "."
+                    "Номер помещён в хранилище. Занято мест: " +
+                    data.storageUsed + " из " + MAX_STORAGE + "."
             });
 
             setStatus("Номер добавлен в твою коллекцию!");
@@ -966,11 +1004,12 @@
         } finally {
             state.busy = false;
             updateInterface();
+            renderStorage();
         }
     }
 
     // ========================================
-    // ПРОДАЖА НОМЕРА
+    // ПРОДАЖА ВЫПАВШЕГО НОМЕРА
     // ========================================
 
     async function sellNumber() {
@@ -982,22 +1021,12 @@
             return;
         }
 
-        const confirmed = tg?.showConfirm
-            ? await new Promise(resolve => {
-                tg.showConfirm(
-                    "Продать номер " +
-                    state.pendingNumber.number +
-                    "? После продажи он исчезнет из доступных для хранения номеров.",
-                    resolve
-                );
-            })
-            : window.confirm(
-                "Продать номер " + state.pendingNumber.number + "?"
-            );
+        const confirmed = await confirmAction(
+            "Продать номер " +
+            state.pendingNumber.number + "?"
+        );
 
-        if (!confirmed) {
-            return;
-        }
+        if (!confirmed) return;
 
         state.busy = true;
         updateInterface();
@@ -1015,7 +1044,6 @@
             );
 
             state.pendingNumber = null;
-
             setBalance(data.balance);
 
             displayNumber(data.number, {
@@ -1023,7 +1051,7 @@
                 heading: "НОМЕР ПРОДАН",
                 soldPrice: data.soldPrice,
                 note:
-                    "Продажа завершена. На баланс начислено " +
+                    "На баланс начислено " +
                     formatCoins(data.soldPrice) + "."
             });
 
@@ -1045,6 +1073,92 @@
         } finally {
             state.busy = false;
             updateInterface();
+            renderStorage();
+        }
+    }
+
+    // ========================================
+    // ПРОДАЖА СОХРАНЁННОГО НОМЕРА
+    // ========================================
+
+    async function sellStoredNumber(numberId) {
+        if (
+            !state.player ||
+            state.busy ||
+            !tg?.initData
+        ) {
+            return;
+        }
+
+        const item = state.storedNumbers.find(
+            number => number.id === numberId
+        );
+
+        if (!item) {
+            setStatus("Номер не найден в хранилище.");
+            return;
+        }
+
+        const confirmed = await confirmAction(
+            "Продать сохранённый номер " +
+            item.number +
+            "? После продажи он исчезнет из хранилища."
+        );
+
+        if (!confirmed) return;
+
+        state.busy = true;
+        updateInterface();
+
+        setStatus("Продаём сохранённый номер...");
+
+        try {
+            const data = await apiRequest(
+                "/api/numbers/" +
+                encodeURIComponent(numberId) +
+                "/sell",
+                {
+                    initData: tg.initData
+                }
+            );
+
+            setBalance(data.balance);
+
+            state.storedNumbers = state.storedNumbers.filter(
+                number => number.id !== numberId
+            );
+
+            renderStorage();
+
+            setStatus(
+                "Номер " + item.number +
+                " продан за " + formatCoins(data.soldPrice) + "."
+            );
+
+            if (tg.HapticFeedback) {
+                tg.HapticFeedback.notificationOccurred("success");
+            }
+
+            if (tg?.showAlert) {
+                tg.showAlert(
+                    "Номер продан!\nПолучено: " +
+                    formatCoins(data.soldPrice)
+                );
+            }
+
+        } catch (error) {
+            console.error("Ошибка продажи из хранилища:", error);
+
+            setStatus(error.message);
+
+            if (tg?.showAlert) {
+                tg.showAlert(error.message);
+            }
+
+        } finally {
+            state.busy = false;
+            updateInterface();
+            renderStorage();
         }
     }
 
