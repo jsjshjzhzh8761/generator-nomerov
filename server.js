@@ -5,9 +5,15 @@ const fs = require("fs");
 const crypto = require("crypto");
 const { Pool } = require("pg");
 
+const {
+    generateNumber,
+    RARITIES,
+    GENERATION_COST
+} = require("./game/generator");
+
 const app = express();
 
-app.use(express.json());
+app.use(express.json({ limit: "32kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const pool = new Pool({
@@ -17,23 +23,16 @@ const pool = new Pool({
         : undefined
 });
 
-app.get("/health", (req, res) => {
-    res.json({ status: "ok" });
-});
+const STARTING_BALANCE = 25000;
 
-app.get("/api/status", (req, res) => {
-    res.json({
-        status: "online",
-        game: "ГЕНЕРАТОР НОМЕРОВ",
-        version: "1.0.0"
-    });
-});
+// ========================================
+// ПРОВЕРКА TELEGRAM
+// ========================================
 
-// Проверка подлинности данных Telegram
 function verifyTelegramData(initData) {
     const botToken = process.env.BOT_TOKEN;
 
-    if (!botToken || !initData) {
+    if (!botToken || !initData || typeof initData !== "string") {
         return null;
     }
 
@@ -94,11 +93,71 @@ function verifyTelegramData(initData) {
     }
 }
 
-// Авторизация и регистрация игрока
+// ========================================
+// ФОРМАТИРОВАНИЕ РЕЗУЛЬТАТА
+// ========================================
+
+function formatNumber(row) {
+    const saved = row.characteristics || {};
+    const meta = saved._meta || {};
+
+    const rarity = RARITIES.find(
+        item => item.id === row.rarity
+    );
+
+    return {
+        id: String(row.id),
+        number: row.number,
+
+        rarity: row.rarity,
+        rarityName: rarity?.name || row.rarity,
+
+        rarityChance: meta.rarityChance ?? rarity?.chance ?? null,
+
+        baseSellPrice: meta.baseSellPrice || {
+            min: rarity?.sellMin ?? 0,
+            max: rarity?.sellMax ?? 0
+        },
+
+        condition: row.condition,
+
+        combinationType: meta.combinationType || null,
+        specialLetterSeries: meta.specialLetterSeries || false,
+
+        characteristics: {
+            cleanliness: saved.cleanliness,
+            wear: saved.wear,
+            age: saved.age,
+            preservation: saved.preservation
+        },
+
+        createdAt: new Date(row.created_at).toISOString()
+    };
+}
+
+// ========================================
+// СЛУЖЕБНЫЕ МАРШРУТЫ
+// ========================================
+
+app.get("/health", (req, res) => {
+    res.json({ status: "ok" });
+});
+
+app.get("/api/status", (req, res) => {
+    res.json({
+        status: "online",
+        game: "ГЕНЕРАТОР НОМЕРОВ",
+        version: "1.0.0"
+    });
+});
+
+// ========================================
+// АВТОРИЗАЦИЯ И РЕГИСТРАЦИЯ
+// ========================================
+
 app.post("/api/auth", async (req, res) => {
     try {
-        const initData = req.body?.initData;
-        const user = verifyTelegramData(initData);
+        const user = verifyTelegramData(req.body?.initData);
 
         if (!user) {
             return res.status(401).json({
@@ -136,6 +195,217 @@ app.post("/api/auth", async (req, res) => {
     }
 });
 
+// ========================================
+// ГЕНЕРАЦИЯ НОМЕРА
+// ========================================
+
+app.post("/api/generate", async (req, res) => {
+    const user = verifyTelegramData(req.body?.initData);
+
+    if (!user) {
+        return res.status(401).json({
+            error: "Не удалось подтвердить данные Telegram"
+        });
+    }
+
+    const requestId = req.body?.requestId;
+
+    if (
+        typeof requestId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)
+    ) {
+        return res.status(400).json({
+            error: "Некорректный идентификатор запроса"
+        });
+    }
+
+    let client;
+    let transactionStarted = false;
+
+    try {
+        client = await pool.connect();
+
+        await client.query("BEGIN");
+        transactionStarted = true;
+
+        // Получаем и блокируем профиль игрока.
+        // Это не позволяет двум одновременным запросам
+        // списать баланс одновременно.
+
+        const playerResult = await client.query(
+            `INSERT INTO players
+                (telegram_id, username, first_name)
+             VALUES ($1, $2, $3)
+             ON CONFLICT (telegram_id)
+             DO UPDATE SET
+                username = EXCLUDED.username,
+                first_name = EXCLUDED.first_name
+             RETURNING id, balance`,
+            [
+                String(user.id),
+                user.username || null,
+                user.first_name || null
+            ]
+        );
+
+        const player = playerResult.rows[0];
+        const playerId = player.id;
+
+        // Проверяем, не обрабатывался ли этот запрос раньше.
+
+        const existingResult = await client.query(
+            `SELECT id, number, rarity, condition,
+                    characteristics, created_at
+             FROM numbers
+             WHERE player_id = $1
+               AND generation_request_id = $2`,
+            [playerId, requestId]
+        );
+
+        if (existingResult.rows.length > 0) {
+            await client.query("COMMIT");
+            transactionStarted = false;
+
+            return res.json({
+                success: true,
+                duplicate: true,
+                balance: Number(player.balance),
+                number: formatNumber(existingResult.rows[0])
+            });
+        }
+
+        // Проверяем баланс.
+
+        if (Number(player.balance) < GENERATION_COST) {
+            await client.query("ROLLBACK");
+            transactionStarted = false;
+
+            return res.status(400).json({
+                error: "Недостаточно монет для генерации",
+                balance: Number(player.balance),
+                required: GENERATION_COST
+            });
+        }
+
+        // Результат определяется сервером.
+
+        const generated = generateNumber();
+
+        // Списываем монеты с дополнительной проверкой баланса.
+
+        const balanceResult = await client.query(
+            `UPDATE players
+             SET balance = balance - $1
+             WHERE id = $2
+               AND balance >= $1
+             RETURNING balance`,
+            [GENERATION_COST, playerId]
+        );
+
+        if (balanceResult.rows.length === 0) {
+            await client.query("ROLLBACK");
+            transactionStarted = false;
+
+            return res.status(400).json({
+                error: "Недостаточно монет"
+            });
+        }
+
+        // Сохраняем характеристики и дополнительные
+        // сведения, необходимые для повторного ответа.
+
+        const savedCharacteristics = {
+            ...generated.characteristics,
+
+            _meta: {
+                letters: generated.letters,
+                digits: generated.digits,
+                region: generated.region,
+                combinationType: generated.combinationType,
+                specialLetterSeries: generated.specialLetterSeries,
+                rarityChance: generated.rarityChance,
+                baseSellPrice: generated.baseSellPrice
+            }
+        };
+
+        // Записываем номер в базу как ожидающий решения игрока.
+
+        const numberResult = await client.query(
+            `INSERT INTO numbers
+                (
+                    player_id,
+                    number,
+                    rarity,
+                    condition,
+                    characteristics,
+                    status,
+                    generation_request_id
+                )
+             VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)
+             RETURNING id, number, rarity, condition,
+                       characteristics, created_at`,
+            [
+                playerId,
+                generated.number,
+                generated.rarity,
+                "unclassified",
+                JSON.stringify(savedCharacteristics),
+                "pending",
+                requestId
+            ]
+        );
+
+        // Записываем списание в историю операций.
+
+        await client.query(
+            `INSERT INTO transactions
+                (player_id, amount, type, description)
+             VALUES ($1, $2, $3, $4)`,
+            [
+                playerId,
+                -GENERATION_COST,
+                "generation",
+                `Генерация номера ${generated.number}`
+            ]
+        );
+
+        await client.query("COMMIT");
+        transactionStarted = false;
+
+        res.status(201).json({
+            success: true,
+            duplicate: false,
+            cost: GENERATION_COST,
+            balance: Number(balanceResult.rows[0].balance),
+            number: formatNumber(numberResult.rows[0])
+        });
+
+    } catch (error) {
+        if (client && transactionStarted) {
+            try {
+                await client.query("ROLLBACK");
+            } catch (rollbackError) {
+                console.error("Ошибка отмены транзакции:", rollbackError.message);
+            }
+        }
+
+        console.error("Ошибка генерации:", error.message);
+
+        res.status(500).json({
+            error: "Не удалось выполнить генерацию"
+        });
+
+    } finally {
+        if (client) {
+            client.release();
+        }
+    }
+});
+
+// ========================================
+// ЗАПУСК СЕРВЕРА
+// ========================================
+
 async function startServer() {
     try {
         if (!process.env.DATABASE_URL) {
@@ -161,6 +431,7 @@ async function startServer() {
         console.log("PostgreSQL подключена");
         console.log("Таблицы базы данных проверены");
         console.log("Telegram авторизация подготовлена");
+        console.log("Генератор номеров подключён");
 
         const PORT = process.env.PORT || 3000;
 
