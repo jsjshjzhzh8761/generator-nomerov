@@ -1,13 +1,19 @@
 
+-- Игроки
 CREATE TABLE IF NOT EXISTS players (
     id BIGSERIAL PRIMARY KEY,
     telegram_id BIGINT UNIQUE NOT NULL,
     username TEXT,
     first_name TEXT,
-    balance BIGINT NOT NULL DEFAULT 1000,
+    balance BIGINT NOT NULL DEFAULT 25000,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Обновляем стартовый баланс для новых игроков
+ALTER TABLE players
+ALTER COLUMN balance SET DEFAULT 25000;
+
+-- Номера игроков
 CREATE TABLE IF NOT EXISTS numbers (
     id BIGSERIAL PRIMARY KEY,
     player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
@@ -15,9 +21,15 @@ CREATE TABLE IF NOT EXISTS numbers (
     rarity TEXT NOT NULL DEFAULT 'common',
     condition TEXT NOT NULL DEFAULT 'new',
     characteristics JSONB NOT NULL DEFAULT '{}'::jsonb,
+    status TEXT NOT NULL DEFAULT 'stored',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Добавляем статус для уже существующей таблицы
+ALTER TABLE numbers
+ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'stored';
+
+-- История операций с монетами
 CREATE TABLE IF NOT EXISTS transactions (
     id BIGSERIAL PRIMARY KEY,
     player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
@@ -27,8 +39,13 @@ CREATE TABLE IF NOT EXISTS transactions (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Индексы для ускорения запросов
 CREATE INDEX IF NOT EXISTS idx_numbers_player
 ON numbers(player_id);
+
+CREATE INDEX IF NOT EXISTS idx_numbers_pending
+ON numbers(player_id, status)
+WHERE status = 'pending';
 
 CREATE INDEX IF NOT EXISTS idx_transactions_player
 ON transactions(player_id);
