@@ -1,49 +1,156 @@
 
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script>
-const tg = window.Telegram.WebApp;
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#10131c">
+    <title>ГЕНЕРАТОР НОМЕРОВ</title>
 
-tg.ready();
-tg.expand();
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-async function loadPlayer() {
-    const status = document.getElementById("player-status");
-
-    if (!tg.initData) {
-        status.textContent = "Открой игру через Telegram";
-        return;
-    }
-
-    status.textContent = "Загрузка профиля...";
-
-    try {
-        const response = await fetch("/api/auth", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                initData: tg.initData
-            })
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || "Ошибка авторизации");
+    <style>
+        * {
+            box-sizing: border-box;
         }
 
-        document.getElementById("balance").textContent =
-            Number(data.player.balance).toLocaleString("ru-RU");
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #10131c;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
 
-        status.textContent =
-            "Игрок: " + (data.player.first_name || "Игрок");
+        header {
+            text-align: center;
+            padding: 35px 10px;
+        }
 
-    } catch (error) {
-        console.error(error);
-        status.textContent = error.message;
+        h1 {
+            font-size: 25px;
+            color: #e6bd65;
+        }
+
+        .balance {
+            background: #1c2231;
+            padding: 20px;
+            border-radius: 16px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .balance strong {
+            display: block;
+            color: #e6bd65;
+            font-size: 27px;
+            margin-top: 10px;
+        }
+
+        .panel {
+            background: #1c2231;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            background: #d7ad55;
+            color: #171717;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        #player-status {
+            color: #aeb8ca;
+            font-size: 14px;
+            text-align: center;
+            margin: 0 0 18px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>ГЕНЕРАТОР НОМЕРОВ</h1>
+    <p>Добро пожаловать в игру!</p>
+</header>
+
+<p id="player-status">Подключение к Telegram...</p>
+
+<div class="balance">
+    ТВОЙ БАЛАНС
+    <strong id="balance">Загрузка...</strong>
+</div>
+
+<div class="panel">
+    <h2>Генератор</h2>
+    <p>Скоро здесь появится генерация номеров.</p>
+    <button id="generate">ГЕНЕРИРОВАТЬ</button>
+</div>
+
+<script>
+    const tg = window.Telegram.WebApp;
+
+    tg.ready();
+    tg.expand();
+
+    async function loadPlayer() {
+        const status = document.getElementById("player-status");
+        const balance = document.getElementById("balance");
+
+        if (!tg.initData) {
+            status.textContent = "Открой игру через Telegram";
+            balance.textContent = "—";
+            return;
+        }
+
+        status.textContent = "Загрузка профиля...";
+
+        try {
+            const response = await fetch("/api/auth", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    initData: tg.initData
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || "Ошибка авторизации"
+                );
+            }
+
+            balance.textContent =
+                Number(data.player.balance).toLocaleString("ru-RU") + " 🪙";
+
+            status.textContent =
+                "Игрок: " + (data.player.first_name || "Игрок");
+
+        } catch (error) {
+            console.error("Ошибка:", error);
+
+            status.textContent = error.message;
+            balance.textContent = "—";
+        }
     }
-}
 
-loadPlayer();
+    document.getElementById("generate").addEventListener("click", () => {
+        tg.showAlert("Генератор скоро будет доступен!");
+    });
+
+    loadPlayer();
 </script>
+
+</body>
+</html>
