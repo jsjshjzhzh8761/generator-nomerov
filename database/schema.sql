@@ -1,4 +1,8 @@
 
+-- =========================================
+-- ГЕНЕРАТОР НОМЕРОВ — СХЕМА БАЗЫ ДАННЫХ
+-- =========================================
+
 -- Игроки
 CREATE TABLE IF NOT EXISTS players (
     id BIGSERIAL PRIMARY KEY,
@@ -9,37 +13,61 @@ CREATE TABLE IF NOT EXISTS players (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Обновляем стартовый баланс для новых игроков
+-- Стартовый баланс новых игроков
 ALTER TABLE players
 ALTER COLUMN balance SET DEFAULT 25000;
+
 
 -- Номера игроков
 CREATE TABLE IF NOT EXISTS numbers (
     id BIGSERIAL PRIMARY KEY,
-    player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    player_id BIGINT NOT NULL
+        REFERENCES players(id) ON DELETE CASCADE,
+
     number TEXT NOT NULL,
-    rarity TEXT NOT NULL DEFAULT 'common',
-    condition TEXT NOT NULL DEFAULT 'new',
+    rarity TEXT NOT NULL,
+    condition TEXT NOT NULL DEFAULT 'unclassified',
+
     characteristics JSONB NOT NULL DEFAULT '{}'::jsonb,
-    status TEXT NOT NULL DEFAULT 'stored',
+
+    -- pending: ожидает решения игрока
+    -- stored: сохранён в хранилище
+    -- sold: продан
+    status TEXT NOT NULL DEFAULT 'pending',
+
+    -- Защита от повторного списания за один запрос
+    generation_request_id TEXT,
+
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Добавляем статус для уже существующей таблицы
+-- Обновление существующей таблицы номеров
 ALTER TABLE numbers
 ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'stored';
+
+ALTER TABLE numbers
+ADD COLUMN IF NOT EXISTS generation_request_id TEXT;
+
 
 -- История операций с монетами
 CREATE TABLE IF NOT EXISTS transactions (
     id BIGSERIAL PRIMARY KEY,
-    player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+
+    player_id BIGINT NOT NULL
+        REFERENCES players(id) ON DELETE CASCADE,
+
     amount BIGINT NOT NULL,
     type TEXT NOT NULL,
     description TEXT,
+
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Индексы для ускорения запросов
+
+-- =========================================
+-- ИНДЕКСЫ
+-- =========================================
+
 CREATE INDEX IF NOT EXISTS idx_numbers_player
 ON numbers(player_id);
 
@@ -49,3 +77,10 @@ WHERE status = 'pending';
 
 CREATE INDEX IF NOT EXISTS idx_transactions_player
 ON transactions(player_id);
+
+-- Один запрос генерации не может создать
+-- несколько списаний и несколько номеров
+CREATE UNIQUE INDEX IF NOT EXISTS
+idx_numbers_generation_request
+ON numbers(player_id, generation_request_id)
+WHERE generation_request_id IS NOT NULL;
