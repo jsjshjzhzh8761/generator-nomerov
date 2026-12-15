@@ -23,6 +23,10 @@ const pool = new Pool({
         : undefined
 });
 
+// ========================================
+// НАСТРОЙКИ ИГРЫ
+// ========================================
+
 const STORAGE_MAX_SLOTS = 5;
 
 const STORAGE_PRICES = {
@@ -30,6 +34,22 @@ const STORAGE_PRICES = {
     3: 100000,
     4: 350000,
     5: 1000000
+};
+
+const UPGRADE_CONFIG = {
+    speed: {
+        name: "Скорость вращения",
+        column: "speed_level",
+        bonuses: [2, 3, 4, 5, 6],
+        prices: [35000, 75000, 150000, 300000, 550000]
+    },
+
+    luck: {
+        name: "Шанс хорошего номера",
+        column: "luck_level",
+        bonuses: [5, 10, 15, 20, 25],
+        prices: [50000, 110000, 230000, 450000, 850000]
+    }
 };
 
 // ========================================
@@ -165,6 +185,90 @@ function requireTelegramUser(req) {
 }
 
 // ========================================
+// ПОЛУЧЕНИЕ ПРОФИЛЯ С БЛОКИРОВКОЙ
+// ========================================
+
+async function getPlayerForUpdate(client, user) {
+    const insertResult = await client.query(
+        `INSERT INTO players
+            (telegram_id, username, first_name)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (telegram_id)
+         DO UPDATE SET
+            username = EXCLUDED.username,
+            first_name = EXCLUDED.first_name
+         RETURNING id`,
+        [
+            String(user.id),
+            user.username || null,
+            user.first_name || null
+        ]
+    );
+
+    const result = await client.query(
+        `SELECT id, telegram_id, username, first_name,
+                balance, storage_slots, speed_level, luck_level
+         FROM players
+         WHERE id = $1
+         FOR UPDATE`,
+        [insertResult.rows[0].id]
+    );
+
+    return result.rows[0];
+}
+
+// ========================================
+// СОСТОЯНИЕ ПРОКАЧКИ
+// ========================================
+
+function getUpgradeState(player) {
+    const speedLevel = Number(player.speed_level || 0);
+    const luckLevel = Number(player.luck_level || 0);
+
+    const speed = UPGRADE_CONFIG.speed;
+    const luck = UPGRADE_CONFIG.luck;
+
+    const speedBonus = speed.bonuses
+        .slice(0, speedLevel)
+        .reduce((sum, value) => sum + value, 0);
+
+    // Для удачи бонус текущего уровня является итоговым,
+    // а не суммой бонусов всех предыдущих уровней.
+    const luckBonus = luckLevel > 0
+        ? luck.bonuses[luckLevel - 1]
+        : 0;
+
+    return {
+        speed: {
+            level: speedLevel,
+            maxLevel: 5,
+            bonus: speedBonus,
+            nextBonus: speedLevel < 5
+                ? speed.bonuses[speedLevel]
+                : null,
+            nextTotalBonus: speedLevel < 5
+                ? speedBonus + speed.bonuses[speedLevel]
+                : speedBonus,
+            nextPrice: speedLevel < 5
+                ? speed.prices[speedLevel]
+                : null
+        },
+
+        luck: {
+            level: luckLevel,
+            maxLevel: 5,
+            bonus: luckBonus,
+            nextBonus: luckLevel < 5
+                ? luck.bonuses[luckLevel]
+                : null,
+            nextPrice: luckLevel < 5
+                ? luck.prices[luckLevel]
+                : null
+        }
+    };
+}
+
+// ========================================
 // ФОРМАТИРОВАНИЕ НОМЕРА
 // ========================================
 
@@ -268,24 +372,7 @@ app.post("/api/auth", async (req, res) => {
         const user = requireTelegramUser(req);
 
         const data = await withTransaction(async client => {
-            const playerResult = await client.query(
-                `INSERT INTO players
-                    (telegram_id, username, first_name)
-                 VALUES ($1, $2, $3)
-                 ON CONFLICT (telegram_id)
-                 DO UPDATE SET
-                    username = EXCLUDED.username,
-                    first_name = EXCLUDED.first_name
-                 RETURNING id, telegram_id, username,
-                           first_name, balance, storage_slots`,
-                [
-                    String(user.id),
-                    user.username || null,
-                    user.first_name || null
-                ]
-            );
-
-            const player = playerResult.rows[0];
+            const player = await getPlayerForUpdate(client, user);
 
             const pendingResult = await client.query(
                 `SELECT id, number, rarity, condition,
@@ -310,7 +397,9 @@ app.post("/api/auth", async (req, res) => {
                 player: {
                     ...player,
                     balance: Number(player.balance),
-                    storage_slots: Number(player.storage_slots)
+                    storage_slots: Number(player.storage_slots),
+                    speed_level: Number(player.speed_level),
+                    luck_level: Number(player.luck_level)
                 },
 
                 pendingNumber: pendingResult.rows.length
@@ -321,7 +410,9 @@ app.post("/api/auth", async (req, res) => {
 
                 storageUsed: storedResult.rows.length,
 
-                storageSlots: Number(player.storage_slots)
+                storageSlots: Number(player.storage_slots),
+
+                upgrades: getUpgradeState(player)
             };
         });
 
@@ -359,23 +450,7 @@ app.post("/api/generate", async (req, res) => {
         }
 
         const result = await withTransaction(async client => {
-            const playerResult = await client.query(
-                `INSERT INTO players
-                    (telegram_id, username, first_name)
-                 VALUES ($1, $2, $3)
-                 ON CONFLICT (telegram_id)
-                 DO UPDATE SET
-                    username = EXCLUDED.username,
-                    first_name = EXCLUDED.first_name
-                 RETURNING id, balance`,
-                [
-                    String(user.id),
-                    user.username || null,
-                    user.first_name || null
-                ]
-            );
-
-            const player = playerResult.rows[0];
+            const player = await getPlayerForUpdate(client, user);
 
             const existingResult = await client.query(
                 `SELECT id, number, rarity, condition,
@@ -515,19 +590,7 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
         }
 
         const result = await withTransaction(async client => {
-            const playerResult = await client.query(
-                `SELECT id, balance, storage_slots
-                 FROM players
-                 WHERE telegram_id = $1
-                 FOR UPDATE`,
-                [String(user.id)]
-            );
-
-            if (playerResult.rows.length === 0) {
-                throw new HttpError(404, "Игрок не найден");
-            }
-
-            const player = playerResult.rows[0];
+            const player = await getPlayerForUpdate(client, user);
 
             const numberResult = await client.query(
                 `SELECT id, number, rarity, condition,
@@ -616,7 +679,7 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
 });
 
 // ========================================
-// ПРОДАЖА ВЫПАВШЕГО ИЛИ СОХРАНЁННОГО НОМЕРА
+// ПРОДАЖА НОМЕРА
 // ========================================
 
 app.post("/api/numbers/:id/sell", async (req, res) => {
@@ -629,19 +692,7 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
         }
 
         const result = await withTransaction(async client => {
-            const playerResult = await client.query(
-                `SELECT id, balance
-                 FROM players
-                 WHERE telegram_id = $1
-                 FOR UPDATE`,
-                [String(user.id)]
-            );
-
-            if (playerResult.rows.length === 0) {
-                throw new HttpError(404, "Игрок не найден");
-            }
-
-            const player = playerResult.rows[0];
+            const player = await getPlayerForUpdate(client, user);
 
             const numberResult = await client.query(
                 `SELECT id, number, rarity, condition,
@@ -726,7 +777,7 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
 });
 
 // ========================================
-// ПОКУПКА МЕСТА В ХРАНИЛИЩЕ
+// ПОКУПКА МЕСТА ХРАНИЛИЩА
 // ========================================
 
 app.post("/api/storage/purchase", async (req, res) => {
@@ -745,54 +796,26 @@ app.post("/api/storage/purchase", async (req, res) => {
         }
 
         const result = await withTransaction(async client => {
-            // Блокируем профиль, чтобы две покупки одновременно
-            // не смогли открыть одно и то же место.
-            const playerResult = await client.query(
-                `SELECT id, balance, storage_slots
-                 FROM players
-                 WHERE telegram_id = $1
-                 FOR UPDATE`,
-                [String(user.id)]
-            );
+            const player = await getPlayerForUpdate(client, user);
 
-            if (playerResult.rows.length === 0) {
-                throw new HttpError(404, "Игрок не найден");
-            }
-
-            const player = playerResult.rows[0];
-
-            // Проверяем повторный запрос покупки.
-            const existingPurchase = await client.query(
+            const existing = await client.query(
                 `SELECT slot_number, price
                  FROM storage_purchases
                  WHERE player_id = $1 AND request_id = $2`,
                 [player.id, requestId]
             );
 
-            if (existingPurchase.rows.length > 0) {
-                const purchase = existingPurchase.rows[0];
-
+            if (existing.rows.length > 0) {
                 return {
                     duplicate: true,
-                    purchasedSlot: Number(purchase.slot_number),
-                    purchasePrice: Number(purchase.price),
+                    purchasedSlot: Number(existing.rows[0].slot_number),
+                    purchasePrice: Number(existing.rows[0].price),
                     balance: Number(player.balance),
                     storageSlots: Number(player.storage_slots)
                 };
             }
 
             const currentSlots = Number(player.storage_slots);
-
-            if (
-                !Number.isInteger(currentSlots) ||
-                currentSlots < 1 ||
-                currentSlots > STORAGE_MAX_SLOTS
-            ) {
-                throw new HttpError(
-                    500,
-                    "Некорректное состояние хранилища"
-                );
-            }
 
             if (currentSlots >= STORAGE_MAX_SLOTS) {
                 throw new HttpError(
@@ -801,33 +824,26 @@ app.post("/api/storage/purchase", async (req, res) => {
                 );
             }
 
-            // Покупать можно только следующее место.
             const nextSlot = currentSlots + 1;
             const price = STORAGE_PRICES[nextSlot];
 
-            if (!Number.isSafeInteger(price)) {
-                throw new HttpError(
-                    500,
-                    "Не удалось определить цену места"
-                );
+            if (!price) {
+                throw new HttpError(400, "Не удалось определить цену места");
             }
 
-            const balance = Number(player.balance);
-
-            if (balance < price) {
+            if (Number(player.balance) < price) {
                 throw new HttpError(
                     400,
                     "Недостаточно монет для покупки места",
                     {
-                        balance,
+                        balance: Number(player.balance),
                         required: price,
                         nextSlot
                     }
                 );
             }
 
-            // Списываем монеты и открываем место.
-            const updatedPlayer = await client.query(
+            const updated = await client.query(
                 `UPDATE players
                  SET balance = balance - $1,
                      storage_slots = $2
@@ -836,14 +852,6 @@ app.post("/api/storage/purchase", async (req, res) => {
                 [price, nextSlot, player.id]
             );
 
-            if (updatedPlayer.rows.length === 0) {
-                throw new HttpError(
-                    400,
-                    "Недостаточно монет для покупки"
-                );
-            }
-
-            // Записываем покупку.
             await client.query(
                 `INSERT INTO storage_purchases
                     (player_id, request_id, slot_number, price)
@@ -851,7 +859,6 @@ app.post("/api/storage/purchase", async (req, res) => {
                 [player.id, requestId, nextSlot, price]
             );
 
-            // Записываем списание в историю.
             await client.query(
                 `INSERT INTO transactions
                     (player_id, amount, type, description)
@@ -868,8 +875,8 @@ app.post("/api/storage/purchase", async (req, res) => {
                 duplicate: false,
                 purchasedSlot: nextSlot,
                 purchasePrice: price,
-                balance: Number(updatedPlayer.rows[0].balance),
-                storageSlots: Number(updatedPlayer.rows[0].storage_slots)
+                balance: Number(updated.rows[0].balance),
+                storageSlots: Number(updated.rows[0].storage_slots)
             };
         });
 
@@ -883,6 +890,183 @@ app.post("/api/storage/purchase", async (req, res) => {
             res,
             error,
             "Не удалось купить место хранилища"
+        );
+    }
+});
+
+// ========================================
+// ПОКУПКА УЛУЧШЕНИЯ
+// ========================================
+
+app.post("/api/upgrades/purchase", async (req, res) => {
+    try {
+        const user = requireTelegramUser(req);
+
+        const branch = req.body?.branch;
+        const requestId = req.body?.requestId;
+
+        if (!Object.hasOwn(UPGRADE_CONFIG, branch)) {
+            throw new HttpError(
+                400,
+                "Неизвестная ветка прокачки"
+            );
+        }
+
+        if (
+            typeof requestId !== "string" ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)
+        ) {
+            throw new HttpError(
+                400,
+                "Некорректный идентификатор покупки"
+            );
+        }
+
+        const config = UPGRADE_CONFIG[branch];
+
+        const result = await withTransaction(async client => {
+            const player = await getPlayerForUpdate(client, user);
+
+            // Повторный запрос возвращает прежнюю покупку
+            // без повторного списания монет.
+            const existing = await client.query(
+                `SELECT branch, level, bonus, price
+                 FROM upgrade_purchases
+                 WHERE player_id = $1 AND request_id = $2`,
+                [player.id, requestId]
+            );
+
+            if (existing.rows.length > 0) {
+                const purchase = existing.rows[0];
+
+                return {
+                    duplicate: true,
+                    branch: purchase.branch,
+                    branchName: UPGRADE_CONFIG[purchase.branch].name,
+                    purchasedLevel: Number(purchase.level),
+                    bonus: Number(purchase.bonus),
+                    price: Number(purchase.price),
+                    balance: Number(player.balance),
+                    upgrades: getUpgradeState(player)
+                };
+            }
+
+            const currentLevel = Number(player[config.column] || 0);
+
+            if (currentLevel >= 5) {
+                throw new HttpError(
+                    400,
+                    "Все уровни этой ветки уже открыты"
+                );
+            }
+
+            // Разрешено покупать только следующий уровень.
+            const nextLevel = currentLevel + 1;
+            const price = config.prices[currentLevel];
+            const bonus = config.bonuses[currentLevel];
+
+            if (
+                !Number.isSafeInteger(price) ||
+                typeof bonus !== "number"
+            ) {
+                throw new HttpError(
+                    500,
+                    "Не удалось определить параметры улучшения"
+                );
+            }
+
+            if (Number(player.balance) < price) {
+                throw new HttpError(
+                    400,
+                    "Недостаточно монет для улучшения",
+                    {
+                        balance: Number(player.balance),
+                        required: price,
+                        branch,
+                        nextLevel
+                    }
+                );
+            }
+
+            // Название столбца берётся только из
+            // заранее заданной конфигурации игры.
+            const updateQuery = `
+                UPDATE players
+                SET balance = balance - $1,
+                    ${config.column} = $2
+                WHERE id = $3 AND balance >= $1
+                RETURNING balance, speed_level, luck_level
+            `;
+
+            const updated = await client.query(
+                updateQuery,
+                [price, nextLevel, player.id]
+            );
+
+            if (updated.rows.length === 0) {
+                throw new HttpError(
+                    400,
+                    "Недостаточно монет для улучшения"
+                );
+            }
+
+            // Сохраняем покупку и её параметры.
+            await client.query(
+                `INSERT INTO upgrade_purchases
+                    (player_id, request_id, branch, level, bonus, price)
+                 VALUES ($1, $2, $3, $4, $5, $6)`,
+                [
+                    player.id,
+                    requestId,
+                    branch,
+                    nextLevel,
+                    bonus,
+                    price
+                ]
+            );
+
+            // Записываем списание в историю.
+            await client.query(
+                `INSERT INTO transactions
+                    (player_id, amount, type, description)
+                 VALUES ($1, $2, $3, $4)`,
+                [
+                    player.id,
+                    -price,
+                    "upgrade_purchase",
+                    `Прокачка "${config.name}", уровень ${nextLevel}`
+                ]
+            );
+
+            const updatedPlayer = {
+                ...player,
+                balance: updated.rows[0].balance,
+                speed_level: updated.rows[0].speed_level,
+                luck_level: updated.rows[0].luck_level
+            };
+
+            return {
+                duplicate: false,
+                branch,
+                branchName: config.name,
+                purchasedLevel: nextLevel,
+                bonus,
+                price,
+                balance: Number(updated.rows[0].balance),
+                upgrades: getUpgradeState(updatedPlayer)
+            };
+        });
+
+        res.json({
+            success: true,
+            ...result
+        });
+
+    } catch (error) {
+        return sendError(
+            res,
+            error,
+            "Не удалось купить улучшение"
         );
     }
 });
@@ -920,6 +1104,7 @@ async function startServer() {
         console.log("Сохранение номеров подключено");
         console.log("Продажа номеров подключена");
         console.log("Покупка мест хранилища подключена");
+        console.log("Система прокачки подключена");
 
         const PORT = process.env.PORT || 3000;
 
