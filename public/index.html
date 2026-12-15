@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -79,7 +80,30 @@ footer{text-align:center;padding:15px 0;color:#766b8e;font-size:11px}
 .upgrade-card button{padding:11px 8px;font-size:11px}
 .upgrade-card button.opened{background:#245c43;color:#b7f5d1}
 .upgrade-note{margin-top:13px;color:#a99fbe;font-size:11px;line-height:1.55}
-@media(max-width:390px){.upgrade-grid{grid-template-columns:1fr}.upgrade-card p{min-height:0}}
+
+/* ЕЖЕДНЕВНЫЕ ЗАДАНИЯ */
+.daily-summary{display:flex;justify-content:space-between;gap:10px;margin:14px 0 10px;color:#b9accd;font-size:12px}
+.daily-bar{height:8px;overflow:hidden;border-radius:10px;background:#372b4c}
+.daily-bar-fill{height:100%;width:0;background:linear-gradient(90deg,#8751d4,#e7c16e);transition:width .3s}
+.daily-card{padding:15px;margin-top:11px;border:1px solid #493468;border-radius:13px;background:linear-gradient(145deg,#2b2042,#1e1731)}
+.daily-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.daily-card h3{margin:0;color:#eadcff;font-size:14px}
+.daily-reward{flex-shrink:0;color:#f0c86c;font-size:12px;font-weight:bold}
+.daily-description{margin:8px 0 12px;color:#a99fbe;font-size:11px;line-height:1.5}
+.daily-progress-info{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px;color:#b9accd;font-size:11px}
+.daily-progress-track{height:7px;overflow:hidden;border-radius:10px;background:#443454}
+.daily-progress-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#8751d4,#d1a1ff);transition:width .3s}
+.daily-card button{margin-top:12px;padding:11px;font-size:11px}
+.daily-card button.claim-ready{background:linear-gradient(135deg,#e0b84f,#bc7623);color:#21152c}
+.daily-card button.claimed{background:#245c43;color:#b7f5d1}
+.daily-card button.in-progress{background:#493968;color:#c9b3ed}
+.daily-loading{padding:18px 5px;text-align:center;color:#8e829f;font-size:13px}
+.daily-complete{margin-top:12px;color:#e7c16e;font-size:12px;text-align:center}
+
+@media(max-width:390px){
+    .upgrade-grid{grid-template-columns:1fr}
+    .upgrade-card p{min-height:0}
+}
 </style>
 </head>
 
@@ -134,6 +158,29 @@ footer{text-align:center;padding:15px 0;color:#766b8e;font-size:11px}
 </div>
 </section>
 
+<!-- ЕЖЕДНЕВНЫЕ ЗАДАНИЯ -->
+<section class="panel">
+<h2>📅 Ежедневные задания</h2>
+<p class="description">Выполняй задания каждый день и получай дополнительные монеты!</p>
+
+<div class="daily-summary">
+<span>Выполнено заданий</span>
+<strong id="daily-count">0 / 5</strong>
+</div>
+
+<div class="daily-bar">
+<div id="daily-progress" class="daily-bar-fill"></div>
+</div>
+
+<div id="daily-list">
+<div class="daily-loading">Загрузка ежедневных заданий...</div>
+</div>
+
+<div id="daily-complete" class="daily-complete hidden">
+Все ежедневные задания выполнены! Отличная работа!
+</div>
+</section>
+
 <section class="panel">
 <h2>Моё хранилище</h2>
 <div class="storage-info">
@@ -169,6 +216,7 @@ footer{text-align:center;padding:15px 0;color:#766b8e;font-size:11px}
 
 <footer>ГЕНЕРАТОР НОМЕРОВ · Telegram Mini App</footer>
 </div>
+
 <script>
 const tg = window.Telegram?.WebApp || null;
 if (tg) {
@@ -206,7 +254,8 @@ const state = {
     requestId: null,
     purchaseRequestId: null,
     upgrades: null,
-    upgradeRequestIds: {speed: null, luck: null}
+    upgradeRequestIds: {speed: null, luck: null},
+    dailyTasks: []
 };
 
 function formatCoins(value) {
@@ -281,6 +330,7 @@ function updateInterface() {
 
     renderStorageShop();
     renderUpgradeShop();
+    renderDailyTasks();
 }
 
 function displayNumber(item, options = {}) {
@@ -319,6 +369,168 @@ function displayNumber(item, options = {}) {
 function hideResult() {
     $("result").classList.add("hidden");
     $("result-actions").classList.remove("hidden");
+}
+
+/* ЕЖЕДНЕВНЫЕ ЗАДАНИЯ */
+
+function renderDailyTasks() {
+    const list = $("daily-list");
+    if (!list) return;
+
+    list.replaceChildren();
+
+    const tasks = Array.isArray(state.dailyTasks) ? state.dailyTasks : [];
+
+    if (!tasks.length) {
+        const empty = document.createElement("div");
+        empty.className = "daily-loading";
+        empty.textContent = state.player
+            ? "Ежедневные задания пока не загружены."
+            : "Открой игру через Telegram, чтобы увидеть задания.";
+        list.appendChild(empty);
+
+        $("daily-count").textContent = "0 / 5";
+        $("daily-progress").style.width = "0%";
+        $("daily-complete").classList.add("hidden");
+        return;
+    }
+
+    const completedCount = tasks.filter(task => task.completed).length;
+    const total = tasks.length;
+
+    $("daily-count").textContent = completedCount + " / " + total;
+    $("daily-progress").style.width = (completedCount / total * 100) + "%";
+    $("daily-complete").classList.toggle("hidden", completedCount !== total);
+
+    for (const task of tasks) {
+        const card = document.createElement("div");
+        card.className = "daily-card";
+
+        const top = document.createElement("div");
+        top.className = "daily-card-top";
+
+        const title = document.createElement("h3");
+        title.textContent = task.title || "Ежедневное задание";
+
+        const reward = document.createElement("div");
+        reward.className = "daily-reward";
+        reward.textContent = "+" + Number(task.reward || 0).toLocaleString("ru-RU") + " 🪙";
+
+        top.append(title, reward);
+
+        const description = document.createElement("p");
+        description.className = "daily-description";
+        description.textContent = task.description || "";
+
+        const progressInfo = document.createElement("div");
+        progressInfo.className = "daily-progress-info";
+
+        const progressLabel = document.createElement("span");
+        progressLabel.textContent = "Прогресс";
+
+        const current = Math.max(0, Number(task.progress || 0));
+        const target = Math.max(1, Number(task.target || 1));
+
+        const progressValue = document.createElement("strong");
+        progressValue.textContent = Math.min(current, target) + " / " + target;
+
+        progressInfo.append(progressLabel, progressValue);
+
+        const track = document.createElement("div");
+        track.className = "daily-progress-track";
+
+        const fill = document.createElement("div");
+        fill.className = "daily-progress-fill";
+        fill.style.width = Math.min(100, current / target * 100) + "%";
+        track.appendChild(fill);
+
+        const button = document.createElement("button");
+
+        if (task.claimed) {
+            button.textContent = "НАГРАДА ПОЛУЧЕНА";
+            button.className = "claimed";
+            button.disabled = true;
+        } else if (task.completed) {
+            button.textContent = "ПОЛУЧИТЬ " + Number(task.reward || 0).toLocaleString("ru-RU") + " 🪙";
+            button.className = "claim-ready";
+            button.disabled = state.busy;
+            button.addEventListener("click", () => claimDailyTask(task.code));
+        } else {
+            button.textContent = "В ПРОЦЕССЕ";
+            button.className = "in-progress";
+            button.disabled = true;
+        }
+
+        card.append(top, description, progressInfo, track, button);
+        list.appendChild(card);
+    }
+}
+
+async function refreshDailyTasks() {
+    if (!tg?.initData) return;
+
+    try {
+        const data = await apiRequest("/api/auth", {
+            initData: tg.initData
+        });
+
+        if (Array.isArray(data.dailyTasks)) {
+            state.dailyTasks = data.dailyTasks;
+            renderDailyTasks();
+        }
+    } catch (error) {
+        console.error("Не удалось обновить ежедневные задания:", error);
+    }
+}
+
+async function claimDailyTask(taskCode) {
+    if (!state.player || state.busy || !tg?.initData || !taskCode) return;
+
+    const task = state.dailyTasks.find(item => item.code === taskCode);
+    if (!task || !task.completed || task.claimed) return;
+
+    state.busy = true;
+    updateInterface();
+    setStatus("Получаем награду за задание...");
+
+    try {
+        const data = await apiRequest("/api/daily-tasks/claim", {
+            initData: tg.initData,
+            taskCode
+        });
+
+        if (typeof data.balance === "number") {
+            setBalance(data.balance);
+        }
+
+        if (Array.isArray(data.dailyTasks)) {
+            state.dailyTasks = data.dailyTasks;
+        } else {
+            task.claimed = true;
+        }
+
+        renderDailyTasks();
+        setStatus("Награда за задание получена: " + formatCoins(data.reward || task.reward));
+
+        tg?.HapticFeedback?.notificationOccurred("success");
+        tg?.showAlert?.(
+            "Задание выполнено!\nПолучено: " + formatCoins(data.reward || task.reward)
+        );
+    } catch (error) {
+        if (typeof error.data?.balance === "number") {
+            setBalance(error.data.balance);
+        }
+
+        if (Array.isArray(error.data?.dailyTasks)) {
+            state.dailyTasks = error.data.dailyTasks;
+        }
+
+        setStatus(error.message);
+        tg?.showAlert?.(error.message);
+    } finally {
+        state.busy = false;
+        updateInterface();
+    }
 }
 
 function renderStorage() {
@@ -462,7 +674,9 @@ async function purchaseStorage() {
 
     state.busy = true;
     updateInterface();
-    setStatus("Покупаем место хранилища...");    try {
+    setStatus("Покупаем место хранилища...");
+
+    try {
         if (!state.purchaseRequestId) {
             state.purchaseRequestId = createRequestId();
         }
@@ -500,7 +714,6 @@ async function purchaseStorage() {
         renderStorage();
     }
 }
-
 
 const UPGRADE_CONFIG = {
     speed: {
@@ -567,6 +780,7 @@ function renderUpgradeShop() {
         bonus.className = "upgrade-bonus";
         const currentBonus = level > 0 ? config.bonuses.slice(0, level).reduce((sum, value) => sum + value, 0) : 0;
         const nextBonus = maxed ? null : config.bonuses[nextIndex];
+
         if (branch === "speed") {
             bonus.textContent = "Текущий бонус: +" + currentBonus + "%" +
                 (maxed ? " · Максимум достигнут" : " · Следующий уровень: +" + nextBonus + "%");
@@ -633,8 +847,10 @@ async function purchaseUpgrade(branch) {
 
         state.upgradeRequestIds[branch] = null;
         if (typeof data.balance === "number") setBalance(data.balance);
-        if (data.upgrades) state.upgrades = data.upgrades;
-        else {
+
+        if (data.upgrades) {
+            state.upgrades = data.upgrades;
+        } else {
             state.upgrades = state.upgrades || {};
             state.upgrades[branch] = {
                 ...(state.upgrades[branch] || {}),
@@ -649,8 +865,10 @@ async function purchaseUpgrade(branch) {
         if (error.status && error.status < 500) {
             state.upgradeRequestIds[branch] = null;
         }
+
         if (typeof error.data?.balance === "number") setBalance(error.data.balance);
         if (error.data?.upgrades) state.upgrades = error.data.upgrades;
+
         setStatus(error.message);
         tg?.showAlert?.(error.message);
     } finally {
@@ -664,6 +882,7 @@ async function loadPlayer() {
         setStatus("Открой игру через Telegram");
         $("balance").textContent = "—";
         renderStorageShop();
+        renderDailyTasks();
         return;
     }
 
@@ -679,11 +898,13 @@ async function loadPlayer() {
         state.storedNumbers = data.storedNumbers || [];
         state.storageSlots = Number(data.storageSlots || data.player.storage_slots || 1);
         state.upgrades = data.upgrades || null;
+        state.dailyTasks = Array.isArray(data.dailyTasks) ? data.dailyTasks : [];
 
         setBalance(data.player.balance);
         setStatus("Игрок: " + (data.player.first_name || "Игрок"));
 
         renderStorage();
+        renderDailyTasks();
 
         if (state.pendingNumber) {
             displayNumber(state.pendingNumber, {
@@ -701,7 +922,9 @@ async function loadPlayer() {
         $("balance").textContent = "—";
         console.error(error);
     }
-}async function generate() {
+}
+
+async function generate() {
     if (!state.player || !tg?.initData || state.busy || state.pendingNumber) return;
 
     if (Number(state.player.balance) < GENERATION_COST) {
@@ -733,6 +956,8 @@ async function loadPlayer() {
 
         setStatus("Новый номер успешно создан!");
         tg?.HapticFeedback?.notificationOccurred("success");
+
+        await refreshDailyTasks();
     } catch (error) {
         if (typeof error.data?.balance === "number") setBalance(error.data.balance);
         if (error.status && error.status < 500) state.requestId = null;
@@ -773,6 +998,8 @@ async function keepNumber() {
         });
 
         setStatus("Номер добавлен в твою коллекцию!");
+
+        await refreshDailyTasks();
     } catch (error) {
         setStatus(error.message);
         tg?.showAlert?.(error.message);
@@ -808,6 +1035,8 @@ async function sellNumber() {
         });
 
         setStatus("Номер успешно продан!");
+
+        await refreshDailyTasks();
     } catch (error) {
         setStatus(error.message);
         tg?.showAlert?.(error.message);
@@ -842,6 +1071,8 @@ async function sellStoredNumber(numberId) {
         renderStorage();
         setStatus("Номер " + item.number + " продан за " + formatCoins(data.soldPrice) + ".");
         tg?.showAlert?.("Номер продан!\nПолучено: " + formatCoins(data.soldPrice));
+
+        await refreshDailyTasks();
     } catch (error) {
         setStatus(error.message);
         tg?.showAlert?.(error.message);
