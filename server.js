@@ -23,7 +23,7 @@ const pool = new Pool({
 });
 
 const STORAGE_MAX_SLOTS = 5;
-const DAILY_LOGIN_REWARD = 5000;
+const DAILY_LOGIN_REWARD = 10000;
 
 const STORAGE_PRICES = {
     2: 25000,
@@ -1194,7 +1194,6 @@ app.post("/api/upgrades/purchase", async (req, res) => {
                 [player.id, requestId, branch, nextLevel, bonus, price]
             );
 
-            // Исправленный порядок аргументов:
             await client.query(
                 `INSERT INTO transactions
                     (player_id, amount, type, description)
@@ -1252,7 +1251,6 @@ async function startServer() {
 
         await pool.query(schema);
 
-        // Таблица ежедневных бонусов.
         await pool.query(`
             CREATE TABLE IF NOT EXISTS daily_login_rewards (
                 id BIGSERIAL PRIMARY KEY,
