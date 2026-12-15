@@ -83,11 +83,7 @@ function verifyTelegramData(initData) {
     try {
         const user = JSON.parse(params.get("user"));
 
-        if (!user || !user.id) {
-            return null;
-        }
-
-        return user;
+        return user && user.id ? user : null;
     } catch {
         return null;
     }
@@ -108,10 +104,8 @@ function formatNumber(row) {
     return {
         id: String(row.id),
         number: row.number,
-
         rarity: row.rarity,
         rarityName: rarity?.name || row.rarity,
-
         rarityChance: meta.rarityChance ?? rarity?.chance ?? null,
 
         baseSellPrice: meta.baseSellPrice || {
@@ -189,7 +183,7 @@ app.get("/api/status", (req, res) => {
 });
 
 // ========================================
-// АВТОРИЗАЦИЯ И СОСТОЯНИЕ ИГРОКА
+// АВТОРИЗАЦИЯ И ЗАГРУЗКА ИГРОКА
 // ========================================
 
 app.post("/api/auth", async (req, res) => {
@@ -221,7 +215,6 @@ app.post("/api/auth", async (req, res) => {
 
         const player = playerResult.rows[0];
 
-        // Получаем номер, который ещё ожидает решения.
         const pendingResult = await pool.query(
             `SELECT id, number, rarity, condition,
                     characteristics, status, sold_price, created_at
@@ -232,7 +225,6 @@ app.post("/api/auth", async (req, res) => {
             [player.id]
         );
 
-        // Получаем сохранённые номера.
         const storedResult = await pool.query(
             `SELECT id, number, rarity, condition,
                     characteristics, status, sold_price, created_at
@@ -256,9 +248,7 @@ app.post("/api/auth", async (req, res) => {
                 : null,
 
             storedNumbers: storedResult.rows.map(formatNumber),
-
             storageUsed: storedResult.rows.length,
-
             storageSlots: Number(player.storage_slots)
         });
 
@@ -322,7 +312,6 @@ app.post("/api/generate", async (req, res) => {
 
         const player = playerResult.rows[0];
 
-        // Повторный запрос возвращает прежний результат.
         const existingResult = await client.query(
             `SELECT id, number, rarity, condition,
                     characteristics, status, sold_price, created_at
@@ -344,8 +333,6 @@ app.post("/api/generate", async (req, res) => {
             });
         }
 
-        // Нельзя создавать новый номер, пока предыдущий
-        // ожидает решения игрока.
         const pendingResult = await client.query(
             `SELECT id
              FROM numbers
@@ -359,8 +346,7 @@ app.post("/api/generate", async (req, res) => {
             transactionStarted = false;
 
             return res.status(409).json({
-                error: "Сначала сохрани или продай предыдущий номер",
-                pendingNumberId: String(pendingResult.rows[0].id)
+                error: "Сначала сохрани или продай предыдущий номер"
             });
         }
 
@@ -406,13 +392,8 @@ app.post("/api/generate", async (req, res) => {
         const numberResult = await client.query(
             `INSERT INTO numbers
                 (
-                    player_id,
-                    number,
-                    rarity,
-                    condition,
-                    characteristics,
-                    status,
-                    generation_request_id
+                    player_id, number, rarity, condition,
+                    characteristics, status, generation_request_id
                 )
              VALUES ($1, $2, $3, $4, $5::jsonb, 'pending', $6)
              RETURNING id, number, rarity, condition,
@@ -465,9 +446,7 @@ app.post("/api/generate", async (req, res) => {
         });
 
     } finally {
-        if (client) {
-            client.release();
-        }
+        if (client) client.release();
     }
 });
 
@@ -624,14 +603,13 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
         });
 
     } finally {
-        if (client) {
-            client.release();
-        }
+        if (client) client.release();
     }
 });
 
 // ========================================
 // ПРОДАЖА НОМЕРА
+// Можно продать pending ИЛИ stored
 // ========================================
 
 app.post("/api/numbers/:id/sell", async (req, res) => {
@@ -699,6 +677,7 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
 
         const number = numberResult.rows[0];
 
+        // Повторная продажа не начисляет монеты повторно.
         if (number.status === "sold") {
             await client.query("COMMIT");
             transactionStarted = false;
@@ -712,12 +691,13 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
             });
         }
 
-        if (number.status !== "pending") {
+        // Разрешаем продажу выпавшего и сохранённого номера.
+        if (!["pending", "stored"].includes(number.status)) {
             await client.query("ROLLBACK");
             transactionStarted = false;
 
             return res.status(409).json({
-                error: "Этот номер уже сохранён в хранилище"
+                error: "Этот номер нельзя продать"
             });
         }
 
@@ -780,9 +760,7 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
         });
 
     } finally {
-        if (client) {
-            client.release();
-        }
+        if (client) client.release();
     }
 });
 
@@ -817,8 +795,7 @@ async function startServer() {
         console.log("Telegram авторизация подготовлена");
         console.log("Генератор номеров подключён");
         console.log("Сохранение номеров подключено");
-        console.log("Продажа номеров подключена");
-        console.log("Восстановление игровых данных подключено");
+        console.log("Продажа выпавших и сохранённых номеров подключена");
 
         const PORT = process.env.PORT || 3000;
 
