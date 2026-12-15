@@ -1,6 +1,6 @@
-\
+
 -- =========================================
--- ГЕНЕРАТОР НОМЕРОВ — БАЗА ДАННЫХ
+-- ГЕНЕРАТОР НОМЕРОВ — СХЕМА БАЗЫ
 -- =========================================
 
 -- Игроки
@@ -10,11 +10,15 @@ CREATE TABLE IF NOT EXISTS players (
     username TEXT,
     first_name TEXT,
     balance BIGINT NOT NULL DEFAULT 25000,
+    storage_slots INTEGER NOT NULL DEFAULT 1,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 ALTER TABLE players
 ALTER COLUMN balance SET DEFAULT 25000;
+
+ALTER TABLE players
+ADD COLUMN IF NOT EXISTS storage_slots INTEGER NOT NULL DEFAULT 1;
 
 
 -- Номера
@@ -32,7 +36,6 @@ CREATE TABLE IF NOT EXISTS numbers (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Обновление существующей таблицы
 ALTER TABLE numbers
 ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'stored';
 
@@ -55,23 +58,10 @@ CREATE TABLE IF NOT EXISTS transactions (
 );
 
 
--- Обновление старого тестового баланса
-UPDATE players AS p
-SET balance = 25000
-WHERE p.balance = 1000
-AND NOT EXISTS (
-    SELECT 1
-    FROM transactions AS t
-    WHERE t.player_id = p.id
-)
-AND NOT EXISTS (
-    SELECT 1
-    FROM numbers AS n
-    WHERE n.player_id = p.id
-);
+-- =========================================
+-- ИНДЕКСЫ
+-- =========================================
 
-
--- Индексы
 CREATE INDEX IF NOT EXISTS idx_numbers_player
 ON numbers(player_id);
 
