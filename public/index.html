@@ -2,1176 +2,681 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#100b20">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100b20">
+<title>ГЕНЕРАТОР НОМЕРОВ</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-    <title>ГЕНЕРАТОР НОМЕРОВ</title>
-
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            padding: 18px;
-            min-height: 100vh;
-            background:
-                radial-gradient(circle at 50% 0%, #38205f 0%, transparent 42%),
-                #100b20;
-            color: white;
-            font-family: Arial, sans-serif;
-        }
-
-        .container {
-            max-width: 520px;
-            margin: 0 auto;
-        }
-
-        header {
-            text-align: center;
-            padding: 25px 5px;
-        }
-
-        header h1 {
-            margin: 0;
-            color: #e7c16e;
-            font-size: 25px;
-            letter-spacing: 1px;
-            text-shadow: 0 0 18px #bd8aff55;
-        }
-
-        header p {
-            color: #aaa1c2;
-            font-size: 13px;
-        }
-
-        .status {
-            min-height: 20px;
-            margin: 5px 0 15px;
-            text-align: center;
-            color: #aaa1c2;
-            font-size: 13px;
-        }
-
-        .balance {
-            padding: 20px;
-            margin-bottom: 18px;
-            border: 1px solid #684b91;
-            border-radius: 17px;
-            background: linear-gradient(135deg, #26183e, #1a1530);
-            text-align: center;
-            box-shadow: 0 0 24px #8c4de522;
-        }
-
-        .balance-label {
-            color: #bcb2d3;
-            font-size: 12px;
-            letter-spacing: 2px;
-        }
-
-        .balance strong {
-            display: block;
-            margin-top: 9px;
-            color: #f0c86c;
-            font-size: 30px;
-        }
-
-        .panel {
-            padding: 19px;
-            margin-bottom: 17px;
-            border: 1px solid #493468;
-            border-radius: 17px;
-            background: #1b1530;
-        }
-
-        .panel h2 {
-            margin: 0 0 12px;
-            color: #e7d8ff;
-            font-size: 19px;
-        }
-
-        .description {
-            color: #a99fbe;
-            font-size: 13px;
-            line-height: 1.5;
-        }
-
-        button {
-            width: 100%;
-            padding: 15px;
-            border: none;
-            border-radius: 12px;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: transform 0.15s, opacity 0.15s;
-        }
-
-        button:active {
-            transform: scale(0.98);
-        }
-
-        button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .primary-button {
-            background: linear-gradient(135deg, #bd8aff, #8751d4);
-            color: white;
-            box-shadow: 0 5px 20px #9353d644;
-        }
-
-        .keep-button {
-            background: linear-gradient(135deg, #27b879, #168653);
-            color: white;
-        }
-
-        .sell-button {
-            background: linear-gradient(135deg, #e0a83f, #bc7623);
-            color: white;
-        }
-
-        .cost {
-            margin-top: 12px;
-            color: #e7c16e;
-            font-size: 12px;
-            text-align: center;
-        }
-
-        .rarity {
-            display: inline-block;
-            padding: 7px 13px;
-            margin: 5px 0 16px;
-            border-radius: 20px;
-            background: #41354f;
-            color: white;
-            font-size: 12px;
-            font-weight: bold;
-        }
-
-        .rarity.uncommon {
-            background: #176f43;
-        }
-
-        .rarity.beautiful {
-            background: #205a9b;
-        }
-
-        .rarity.rare {
-            background: #7136b9;
-        }
-
-        .rarity.epic {
-            background: #a44aaf;
-        }
-
-        .rarity.legendary {
-            background: #a87920;
-            color: #fff3bd;
-            box-shadow: 0 0 20px #e6b94b66;
-        }
-
-        .plate {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            min-height: 78px;
-            padding: 12px 45px 12px 8px;
-            margin: 5px 0 18px;
-            overflow: hidden;
-            border: 4px solid #b8b8b8;
-            border-radius: 8px;
-            background: linear-gradient(180deg, #fff, #e6e6e6);
-            color: #111;
-            font-size: clamp(24px, 7vw, 36px);
-            font-weight: 900;
-            letter-spacing: 2px;
-            box-shadow: 0 5px 18px #00000066;
-        }
-
-        .plate-region {
-            position: absolute;
-            right: 0;
-            top: 0;
-            bottom: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            width: 40px;
-            border-left: 1px solid #aaa;
-            font-size: 10px;
-            letter-spacing: 0;
-        }
-
-        .plate-region strong {
-            font-size: 15px;
-        }
-
-        .plate-region small {
-            margin-top: 3px;
-            font-size: 8px;
-        }
-
-        .stats {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 9px;
-            margin-top: 15px;
-        }
-
-        .stat {
-            padding: 12px;
-            border-radius: 11px;
-            background: #261e3b;
-        }
-
-        .stat span {
-            display: block;
-            margin-bottom: 7px;
-            color: #a99fbe;
-            font-size: 11px;
-        }
-
-        .stat strong {
-            color: #eee5ff;
-            font-size: 15px;
-        }
-
-        .price {
-            padding: 14px;
-            margin-top: 15px;
-            border-radius: 11px;
-            background: #302541;
-            text-align: center;
-        }
-
-        .price span {
-            color: #b9accd;
-            font-size: 12px;
-        }
-
-        .price strong {
-            display: block;
-            margin-top: 7px;
-            color: #f0c86c;
-            font-size: 19px;
-        }
-
-        .result-note {
-            margin-top: 14px;
-            color: #aaa1c2;
-            font-size: 12px;
-            line-height: 1.5;
-            text-align: center;
-        }
-
-        .actions {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 17px;
-        }
-
-        .actions button {
-            min-height: 57px;
-            padding: 10px;
-            font-size: 12px;
-        }
-
-        .storage-info {
-            display: flex;
-            justify-content: space-between;
-            gap: 10px;
-            color: #b9accd;
-            font-size: 12px;
-        }
-
-        .storage-bar {
-            height: 8px;
-            margin: 12px 0 16px;
-            overflow: hidden;
-            border-radius: 10px;
-            background: #372b4c;
-        }
-
-        .storage-progress {
-            height: 100%;
-            width: 0;
-            border-radius: 10px;
-            background: linear-gradient(90deg, #8751d4, #d1a1ff);
-            transition: width 0.3s;
-        }
-
-        .stored-card {
-            padding: 14px;
-            margin-top: 11px;
-            border: 1px solid #493468;
-            border-radius: 12px;
-            background: #241b38;
-        }
-
-        .stored-card-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .stored-number {
-            color: #f0c86c;
-            font-size: 17px;
-            font-weight: bold;
-            letter-spacing: 1px;
-        }
-
-        .stored-rarity {
-            color: #c9b3ed;
-            font-size: 11px;
-        }
-
-        .stored-details {
-            margin-top: 9px;
-            color: #aaa1c2;
-            font-size: 11px;
-            line-height: 1.7;
-        }
-
-        .stored-price {
-            margin-top: 8px;
-            color: #e7c16e;
-            font-size: 12px;
-        }
-
-        .sell-stored-button {
-            margin-top: 12px;
-            padding: 11px;
-            background: linear-gradient(135deg, #bd743b, #9b492d);
-            color: white;
-            font-size: 12px;
-        }
-
-        .empty-storage {
-            padding: 18px 5px;
-            color: #8e829f;
-            font-size: 13px;
-            text-align: center;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        footer {
-            padding: 15px 0;
-            color: #766b8e;
-            font-size: 11px;
-            text-align: center;
-        }
-
-        .result-card.visible {
-            animation: appear 0.3s ease;
-        }
-
-        @keyframes appear {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-    </style>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;min-height:100vh;background:radial-gradient(circle at 50% 0%,#38205f,transparent 42%),#100b20;color:white;font-family:Arial,sans-serif}
+.container{max-width:520px;margin:auto}
+header{text-align:center;padding:25px 5px}
+header h1{margin:0;color:#e7c16e;font-size:25px;letter-spacing:1px}
+header p,.description{color:#aaa1c2;font-size:13px;line-height:1.5}
+.status{text-align:center;min-height:20px;margin:5px 0 15px;color:#aaa1c2;font-size:13px}
+.balance,.panel{padding:19px;margin-bottom:17px;border:1px solid #493468;border-radius:17px;background:#1b1530}
+.balance{text-align:center;background:linear-gradient(135deg,#26183e,#1a1530);border-color:#684b91}
+.balance-label{color:#bcb2d3;font-size:12px;letter-spacing:2px}
+.balance strong{display:block;margin-top:9px;color:#f0c86c;font-size:30px}
+.panel h2{margin:0 0 12px;color:#e7d8ff;font-size:19px}
+button{width:100%;padding:14px;border:0;border-radius:12px;font-size:13px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:linear-gradient(135deg,#bd8aff,#8751d4);color:white}
+.keep{background:linear-gradient(135deg,#27b879,#168653);color:white}
+.sell{background:linear-gradient(135deg,#e0a83f,#bc7623);color:white}
+.cost{text-align:center;margin-top:12px;color:#e7c16e;font-size:12px}
+.hidden{display:none!important}
+.rarity{display:inline-block;padding:7px 13px;margin:5px 0 16px;border-radius:20px;background:#41354f;font-size:12px;font-weight:bold}
+.rarity.uncommon{background:#176f43}
+.rarity.beautiful{background:#205a9b}
+.rarity.rare{background:#7136b9}
+.rarity.epic{background:#a44aaf}
+.rarity.legendary{background:#a87920;color:#fff3bd}
+.plate{position:relative;display:flex;align-items:center;justify-content:center;min-height:78px;padding:12px 45px 12px 8px;margin:5px 0 18px;border:4px solid #b8b8b8;border-radius:8px;background:#eee;color:#111;font-size:clamp(24px,7vw,36px);font-weight:900;letter-spacing:2px}
+.region{position:absolute;right:0;top:0;bottom:0;width:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;border-left:1px solid #aaa;font-size:15px}
+.region small{font-size:8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px}
+.stat{padding:12px;border-radius:11px;background:#261e3b}
+.stat span{display:block;margin-bottom:7px;color:#a99fbe;font-size:11px}
+.stat strong{font-size:15px}
+.price{padding:14px;margin-top:15px;border-radius:11px;background:#302541;text-align:center}
+.price span{color:#b9accd;font-size:12px}
+.price strong{display:block;margin-top:7px;color:#f0c86c;font-size:19px}
+.note{margin-top:14px;color:#aaa1c2;font-size:12px;line-height:1.5;text-align:center}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:17px}
+.actions button{min-height:55px;padding:9px;font-size:11px}
+.storage-info{display:flex;justify-content:space-between;color:#b9accd;font-size:12px}
+.storage-bar{height:8px;margin:12px 0 16px;overflow:hidden;border-radius:10px;background:#372b4c}
+.storage-progress{height:100%;background:linear-gradient(90deg,#8751d4,#d1a1ff);transition:width .3s}
+.stored-card,.slot-card{padding:14px;margin-top:10px;border:1px solid #493468;border-radius:12px;background:#241b38}
+.stored-top{display:flex;justify-content:space-between;gap:8px}
+.stored-number{color:#f0c86c;font-size:17px;font-weight:bold}
+.stored-rarity{color:#c9b3ed;font-size:11px}
+.stored-details{margin-top:9px;color:#aaa1c2;font-size:11px;line-height:1.7}
+.stored-price,.slot-price{margin-top:8px;color:#e7c16e;font-size:12px}
+.sell-stored{margin-top:12px;background:linear-gradient(135deg,#bd743b,#9b492d);color:white}
+.empty{text-align:center;padding:18px 5px;color:#8e829f;font-size:13px}
+.slot-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.slot-info{min-width:0}
+.slot-title{font-size:14px;font-weight:bold}
+.slot-status{margin-top:5px;color:#9c91ae;font-size:11px}
+.slot-card button{width:auto;min-width:100px;padding:11px 8px;background:linear-gradient(135deg,#8751d4,#6036a1);color:white;font-size:11px}
+.slot-card button.opened{background:#245c43;color:#b7f5d1}
+.shop-note{color:#a99fbe;font-size:11px;line-height:1.5}
+footer{text-align:center;padding:15px 0;color:#766b8e;font-size:11px}
+</style>
 </head>
 
 <body>
-
 <div class="container">
 
-    <header>
-        <h1>ГЕНЕРАТОР НОМЕРОВ</h1>
-        <p>Собирай редкие номера и создавай свою коллекцию</p>
-    </header>
+<header>
+<h1>ГЕНЕРАТОР НОМЕРОВ</h1>
+<p>Собирай редкие номера и создавай свою коллекцию</p>
+</header>
 
-    <div id="player-status" class="status">
-        Подключение к Telegram...
-    </div>
+<div id="status" class="status">Подключение к Telegram...</div>
 
-    <div class="balance">
-        <div class="balance-label">ТВОЙ БАЛАНС</div>
-        <strong id="balance">Загрузка...</strong>
-    </div>
+<div class="balance">
+<div class="balance-label">ТВОЙ БАЛАНС</div>
+<strong id="balance">Загрузка...</strong>
+</div>
 
-    <!-- ГЕНЕРАТОР -->
+<section class="panel">
+<h2>Генератор</h2>
+<p class="description">Попытайся получить красивый, редкий, эпический или легендарный номер!</p>
+<button id="generate" class="primary" disabled>ГЕНЕРИРОВАТЬ</button>
+<div class="cost">Стоимость одной генерации: 10 000 🪙</div>
+</section>
 
-    <section class="panel">
-        <h2>Генератор</h2>
+<section id="result" class="panel hidden">
+<h2 id="result-heading">ТВОЙ РЕЗУЛЬТАТ</h2>
+<div id="rarity" class="rarity">Обычный</div>
 
-        <p class="description">
-            Попытайся получить красивый, редкий, эпический
-            или легендарный номер!
-        </p>
+<div class="plate">
+<span id="number">А000АА</span>
+<span class="region"><strong id="region">00</strong><small>RUS</small></span>
+</div>
 
-        <button id="generate" class="primary-button" disabled>
-            ГЕНЕРИРОВАТЬ
-        </button>
+<div class="stats">
+<div class="stat"><span>Чистота</span><strong id="cleanliness">—</strong></div>
+<div class="stat"><span>Износ</span><strong id="wear">—</strong></div>
+<div class="stat"><span>Возраст</span><strong id="age">—</strong></div>
+<div class="stat"><span>Сохранность</span><strong id="preservation">—</strong></div>
+</div>
 
-        <div class="cost">
-            Стоимость одной генерации: 10 000 🪙
-        </div>
-    </section>
+<div class="price">
+<span id="price-label">Базовый диапазон продажи</span>
+<strong id="price">—</strong>
+</div>
 
-    <!-- РЕЗУЛЬТАТ -->
+<p id="result-note" class="note"></p>
 
-    <section id="result" class="panel result-card hidden">
+<div id="result-actions" class="actions">
+<button id="keep" class="keep">ЗАБРАТЬ В ХРАНИЛИЩЕ</button>
+<button id="sell" class="sell">ПРОДАТЬ</button>
+</div>
+</section>
 
-        <h2 id="result-heading">ТВОЙ РЕЗУЛЬТАТ</h2>
+<section class="panel">
+<h2>Моё хранилище</h2>
+<div class="storage-info">
+<span>Занято мест</span>
+<strong id="storage-count">0 / 5</strong>
+</div>
+<div class="storage-bar">
+<div id="storage-progress" class="storage-progress" style="width:0%"></div>
+</div>
+<p id="storage-opened" class="description">Открыто мест: 1 из 5</p>
+<div id="storage-list">
+<div class="empty">Пока в хранилище нет номеров.</div>
+</div>
+</section>
 
-        <div id="rarity" class="rarity">Обычный</div>
+<section class="panel">
+<h2>Расширение хранилища</h2>
+<p class="description">Открывай дополнительные постоянные места, чтобы хранить больше номеров.</p>
+<div id="storage-shop">
+<div class="empty">Загрузка магазина...</div>
+</div>
+<p class="shop-note">Каждое место покупается один раз и остаётся открытым навсегда. Новые места открываются последовательно.</p>
+</section>
 
-        <div class="plate">
-            <span id="number">А000АА</span>
-
-            <span class="plate-region">
-                <strong id="region">00</strong>
-                <small>RUS</small>
-            </span>
-        </div>
-
-        <div class="stats">
-            <div class="stat">
-                <span>Чистота</span>
-                <strong id="cleanliness">—</strong>
-            </div>
-
-            <div class="stat">
-                <span>Износ</span>
-                <strong id="wear">—</strong>
-            </div>
-
-            <div class="stat">
-                <span>Возраст</span>
-                <strong id="age">—</strong>
-            </div>
-
-            <div class="stat">
-                <span>Сохранность</span>
-                <strong id="preservation">—</strong>
-            </div>
-        </div>
-
-        <div class="price">
-            <span id="price-label">Базовый диапазон продажи</span>
-            <strong id="price">—</strong>
-        </div>
-
-        <p id="result-note" class="result-note"></p>
-
-        <div id="result-actions" class="actions">
-            <button id="keep" class="keep-button">
-                ЗАБРАТЬ В ХРАНИЛИЩЕ
-            </button>
-
-            <button id="sell" class="sell-button">
-                ПРОДАТЬ
-            </button>
-        </div>
-
-    </section>
-
-    <!-- ХРАНИЛИЩЕ -->
-
-    <section class="panel">
-
-        <h2>Моё хранилище</h2>
-
-        <div class="storage-info">
-            <span>Занято мест</span>
-            <strong id="storage-count">0 / 5</strong>
-        </div>
-
-        <div class="storage-bar">
-            <div id="storage-progress" class="storage-progress"></div>
-        </div>
-
-        <p id="storage-opened" class="description">
-            Открыто мест: 1 из 5
-        </p>
-
-        <div id="storage-list">
-            <div class="empty-storage">
-                Пока в хранилище нет номеров.
-            </div>
-        </div>
-
-    </section>
-
-    <footer>
-        ГЕНЕРАТОР НОМЕРОВ · Telegram Mini App
-    </footer>
-
+<footer>ГЕНЕРАТОР НОМЕРОВ · Telegram Mini App</footer>
 </div>
 
 <script>
-    const tg = window.Telegram?.WebApp || null;
+const tg = window.Telegram?.WebApp || null;
+if (tg) {
+    tg.ready();
+    tg.expand();
+}
 
-    if (tg) {
-        tg.ready();
-        tg.expand();
+const $ = id => document.getElementById(id);
+
+const MAX_STORAGE = 5;
+const GENERATION_COST = 10000;
+
+const STORAGE_PRICES = {
+    2: 25000,
+    3: 100000,
+    4: 350000,
+    5: 1000000
+};
+
+const RARITY_CLASSES = {
+    common: "common",
+    uncommon: "uncommon",
+    beautiful: "beautiful",
+    rare: "rare",
+    epic: "epic",
+    legendary: "legendary"
+};
+
+const state = {
+    player: null,
+    pendingNumber: null,
+    storedNumbers: [],
+    storageSlots: 1,
+    busy: false,
+    requestId: null,
+    purchaseRequestId: null
+};
+
+function formatCoins(value) {
+    return Number(value).toLocaleString("ru-RU") + " 🪙";
+}
+
+function setStatus(message) {
+    $("status").textContent = message;
+}
+
+function setBalance(value) {
+    if (!state.player) return;
+    state.player.balance = Number(value);
+    $("balance").textContent = formatCoins(value);
+}
+
+function createRequestId() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+
+    const h = Array.from(bytes, b => b.toString(16).padStart(2, "0"));
+
+    return [
+        h.slice(0,4).join(""),
+        h.slice(4,6).join(""),
+        h.slice(6,8).join(""),
+        h.slice(8,10).join(""),
+        h.slice(10,16).join("")
+    ].join("-");
+}
+
+async function apiRequest(url, body) {
+    const response = await fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body)
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        const error = new Error(data.error || "Произошла ошибка");
+        error.status = response.status;
+        error.data = data;
+        throw error;
     }
 
-    const $ = id => document.getElementById(id);
+    return data;
+}
 
-    const state = {
-        player: null,
-        pendingNumber: null,
-        storedNumbers: [],
-        storageSlots: 1,
-        busy: false,
-        requestId: null
-    };
+function confirmAction(message) {
+    if (tg?.showConfirm) {
+        return new Promise(resolve => tg.showConfirm(message, resolve));
+    }
+    return Promise.resolve(window.confirm(message));
+}
 
-    const MAX_STORAGE = 5;
-    const GENERATION_COST = 10000;
+function updateInterface() {
+    const pending = Boolean(state.pendingNumber);
 
-    const rarityClasses = {
-        common: "common",
-        uncommon: "uncommon",
-        beautiful: "beautiful",
-        rare: "rare",
-        epic: "epic",
-        legendary: "legendary"
-    };
+    $("generate").disabled = !state.player || state.busy || pending;
+    $("generate").textContent = pending
+        ? "СНАЧАЛА РЕШИ СУДЬБУ НОМЕРА"
+        : "ГЕНЕРИРОВАТЬ";
 
-    function formatCoins(value) {
-        return Number(value).toLocaleString("ru-RU") + " 🪙";
+    $("keep").disabled = state.busy || !pending;
+    $("sell").disabled = state.busy || !pending;
+
+    renderStorageShop();
+}
+
+function displayNumber(item, options = {}) {
+    $("rarity").textContent = item.rarityName;
+    $("rarity").className = "rarity " + (RARITY_CLASSES[item.rarity] || "common");
+
+    const parts = String(item.number).split(" ");
+    $("number").textContent = parts[0] || item.number;
+    $("region").textContent = parts[1] || "--";
+
+    const c = item.characteristics || {};
+    $("cleanliness").textContent = (c.cleanliness ?? "—") + "%";
+    $("wear").textContent = (c.wear ?? "—") + "%";
+    $("age").textContent = (c.age ?? "—") + " лет";
+    $("preservation").textContent = (c.preservation ?? "—") + "%";
+
+    if (options.soldPrice !== undefined) {
+        $("price-label").textContent = "Получено за продажу";
+        $("price").textContent = formatCoins(options.soldPrice);
+    } else {
+        const p = item.baseSellPrice || {};
+        $("price-label").textContent = "Базовый диапазон продажи";
+        $("price").textContent =
+            Number(p.min || 0).toLocaleString("ru-RU") +
+            " – " +
+            Number(p.max || 0).toLocaleString("ru-RU") +
+            " 🪙";
     }
 
-    function setStatus(message) {
-        $("player-status").textContent = message;
+    $("result-heading").textContent = options.heading || "ТВОЙ РЕЗУЛЬТАТ";
+    $("result-note").textContent = options.note || "Выбери: забрать номер или продать его.";
+    $("result-actions").classList.toggle("hidden", !options.showActions);
+    $("result").classList.remove("hidden");
+}
+
+function hideResult() {
+    $("result").classList.add("hidden");
+    $("result-actions").classList.remove("hidden");
+}
+
+function renderStorage() {
+    const used = state.storedNumbers.length;
+
+    $("storage-count").textContent = used + " / " + MAX_STORAGE;
+    $("storage-progress").style.width = Math.min(100, used / MAX_STORAGE * 100) + "%";
+    $("storage-opened").textContent = "Открыто мест: " + state.storageSlots + " из " + MAX_STORAGE;
+
+    const list = $("storage-list");
+    list.replaceChildren();
+
+    if (!used) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "Пока в хранилище нет номеров.";
+        list.appendChild(empty);
+        return;
     }
 
-    function setBalance(value) {
-        if (!state.player) return;
+    for (const item of state.storedNumbers) {
+        const card = document.createElement("div");
+        card.className = "stored-card";
 
-        state.player.balance = Number(value);
-        $("balance").textContent = formatCoins(value);
+        const top = document.createElement("div");
+        top.className = "stored-top";
+
+        const number = document.createElement("strong");
+        number.className = "stored-number";
+        number.textContent = item.number;
+
+        const rarity = document.createElement("span");
+        rarity.className = "stored-rarity";
+        rarity.textContent = item.rarityName;
+
+        top.append(number, rarity);
+
+        const c = item.characteristics || {};
+        const details = document.createElement("div");
+        details.className = "stored-details";
+        details.textContent =
+            "ID: " + item.id +
+            " · Чистота: " + c.cleanliness + "%" +
+            " · Износ: " + c.wear + "%" +
+            " · Возраст: " + c.age + " лет" +
+            " · Сохранность: " + c.preservation + "%";
+
+        const p = item.baseSellPrice || {};
+        const price = document.createElement("div");
+        price.className = "stored-price";
+        price.textContent =
+            "Базовая цена: " +
+            Number(p.min || 0).toLocaleString("ru-RU") +
+            " – " +
+            Number(p.max || 0).toLocaleString("ru-RU") + " 🪙";
+
+        const button = document.createElement("button");
+        button.className = "sell-stored";
+        button.textContent = "ПРОДАТЬ НОМЕР";
+        button.disabled = state.busy;
+        button.addEventListener("click", () => sellStoredNumber(item.id));
+
+        card.append(top, details, price, button);
+        list.appendChild(card);
     }
+}
 
-    function createRequestId() {
-        if (window.crypto?.randomUUID) {
-            return window.crypto.randomUUID();
-        }
+function renderStorageShop() {
+    const shop = $("storage-shop");
+    shop.replaceChildren();
 
-        if (!window.crypto?.getRandomValues) {
-            throw new Error("Браузер не поддерживает безопасную генерацию ID");
-        }
+    for (let slot = 2; slot <= MAX_STORAGE; slot++) {
+        const card = document.createElement("div");
+        card.className = "slot-card";
 
-        const bytes = new Uint8Array(16);
-        window.crypto.getRandomValues(bytes);
+        const info = document.createElement("div");
+        info.className = "slot-info";
 
-        bytes[6] = (bytes[6] & 0x0f) | 0x40;
-        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const title = document.createElement("div");
+        title.className = "slot-title";
+        title.textContent = "Место №" + slot;
 
-        const hex = Array.from(bytes, byte =>
-            byte.toString(16).padStart(2, "0")
-        );
+        const price = document.createElement("div");
+        price.className = "slot-price";
+        price.textContent = formatCoins(STORAGE_PRICES[slot]);
 
-        return [
-            hex.slice(0, 4).join(""),
-            hex.slice(4, 6).join(""),
-            hex.slice(6, 8).join(""),
-            hex.slice(8, 10).join(""),
-            hex.slice(10, 16).join("")
-        ].join("-");
-    }
+        const status = document.createElement("div");
+        status.className = "slot-status";
 
-    async function apiRequest(url, body) {
-        const response = await fetch(url, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(body)
-        });
+        const button = document.createElement("button");
 
-        const data = await response.json();
+        if (slot <= state.storageSlots) {
+            status.textContent = "Уже открыто";
+            button.textContent = "ОТКРЫТО";
+            button.className = "opened";
+            button.disabled = true;
+        } else if (slot === state.storageSlots + 1) {
+            status.textContent = "Следующее доступное место";
+            button.textContent = "КУПИТЬ";
 
-        if (!response.ok) {
-            const error = new Error(
-                data.error || "Произошла ошибка"
-            );
+            button.disabled =
+                !state.player ||
+                state.busy ||
+                Number(state.player.balance) < STORAGE_PRICES[slot];
 
-            error.status = response.status;
-            error.data = data;
-
-            throw error;
-        }
-
-        return data;
-    }
-
-    function confirmAction(message) {
-        if (tg?.showConfirm) {
-            return new Promise(resolve => {
-                tg.showConfirm(message, resolve);
-            });
-        }
-
-        return Promise.resolve(window.confirm(message));
-    }
-
-    function updateInterface() {
-        const hasPending = Boolean(state.pendingNumber);
-
-        $("generate").disabled =
-            !state.player || state.busy || hasPending;
-
-        $("keep").disabled =
-            state.busy || !hasPending;
-
-        $("sell").disabled =
-            state.busy || !hasPending;
-
-        $("generate").textContent = hasPending
-            ? "СНАЧАЛА РЕШИ СУДЬБУ НОМЕРА"
-            : "ГЕНЕРИРОВАТЬ";
-
-        document.querySelectorAll(".sell-stored-button").forEach(button => {
-            button.disabled = state.busy;
-        });
-    }
-
-    // ========================================
-    // ОТОБРАЖЕНИЕ РЕЗУЛЬТАТА
-    // ========================================
-
-    function displayNumber(item, options = {}) {
-        const rarityElement = $("rarity");
-
-        rarityElement.textContent = item.rarityName;
-
-        rarityElement.className =
-            "rarity " + (rarityClasses[item.rarity] || "common");
-
-        const parts = String(item.number).split(" ");
-
-        $("number").textContent = parts[0] || item.number;
-        $("region").textContent = parts[1] || "--";
-
-        const characteristics = item.characteristics || {};
-
-        $("cleanliness").textContent =
-            (characteristics.cleanliness ?? "—") + "%";
-
-        $("wear").textContent =
-            (characteristics.wear ?? "—") + "%";
-
-        $("age").textContent =
-            (characteristics.age ?? "—") + " лет";
-
-        $("preservation").textContent =
-            (characteristics.preservation ?? "—") + "%";
-
-        const price = item.baseSellPrice || {};
-
-        if (options.soldPrice !== undefined) {
-            $("price-label").textContent = "Получено за продажу";
-            $("price").textContent = formatCoins(options.soldPrice);
+            button.addEventListener("click", purchaseStorage);
         } else {
-            $("price-label").textContent = "Базовый диапазон продажи";
-
-            $("price").textContent =
-                Number(price.min || 0).toLocaleString("ru-RU") +
-                " – " +
-                Number(price.max || 0).toLocaleString("ru-RU") +
-                " 🪙";
+            status.textContent = "Сначала открой предыдущее место";
+            button.textContent = "ЗАКРЫТО";
+            button.disabled = true;
         }
 
-        $("result-heading").textContent =
-            options.heading || "ТВОЙ РЕЗУЛЬТАТ";
-
-        $("result-note").textContent =
-            options.note || "Выбери: забрать номер или продать его.";
-
-        $("result-actions").classList.toggle(
-            "hidden",
-            !options.showActions
-        );
-
-        $("result").classList.remove("hidden");
-        $("result").classList.add("visible");
+        info.append(title, price, status);
+        card.append(info, button);
+        shop.appendChild(card);
     }
 
-    function hideResult() {
-        $("result").classList.add("hidden");
-        $("result-actions").classList.remove("hidden");
+    if (state.storageSlots >= MAX_STORAGE) {
+        const done = document.createElement("p");
+        done.className = "shop-note";
+        done.textContent = "Все пять мест хранилища открыты!";
+        shop.appendChild(done);
+    }
+}
+
+async function purchaseStorage() {
+    if (!state.player || state.busy || !tg?.initData) return;
+
+    const nextSlot = state.storageSlots + 1;
+    const price = STORAGE_PRICES[nextSlot];
+
+    if (!price || Number(state.player.balance) < price) {
+        setStatus("Недостаточно монет для покупки.");
+        return;
     }
 
-    // ========================================
-    // ХРАНИЛИЩЕ
-    // ========================================
+    const confirmed = await confirmAction(
+        "Открыть место №" + nextSlot + " за " + formatCoins(price) + "?"
+    );
+    if (!confirmed) return;
 
-    function renderStorage() {
-        const used = state.storedNumbers.length;
+    state.busy = true;
+    updateInterface();
+    setStatus("Покупаем место хранилища...");
 
-        $("storage-count").textContent =
-            used + " / " + MAX_STORAGE;
-
-        $("storage-progress").style.width =
-            Math.min(100, used / MAX_STORAGE * 100) + "%";
-
-        $("storage-opened").textContent =
-            "Открыто мест: " + state.storageSlots +
-            " из " + MAX_STORAGE;
-
-        const list = $("storage-list");
-
-        list.replaceChildren();
-
-        if (used === 0) {
-            const empty = document.createElement("div");
-
-            empty.className = "empty-storage";
-            empty.textContent = "Пока в хранилище нет номеров.";
-
-            list.appendChild(empty);
-            return;
+    try {
+        if (!state.purchaseRequestId) {
+            state.purchaseRequestId = createRequestId();
         }
 
-        for (const item of state.storedNumbers) {
-            const card = document.createElement("div");
-            card.className = "stored-card";
+        const data = await apiRequest("/api/storage/purchase", {
+            initData: tg.initData,
+            requestId: state.purchaseRequestId
+        });
 
-            const top = document.createElement("div");
-            top.className = "stored-card-top";
+        state.purchaseRequestId = null;
+        setBalance(data.balance);
+        state.storageSlots = Number(data.storageSlots);
 
-            const number = document.createElement("strong");
-            number.className = "stored-number";
-            number.textContent = item.number;
+        renderStorage();
+        setStatus("Место №" + data.purchasedSlot + " открыто! Стоимость: " + formatCoins(data.purchasePrice));
 
-            const rarity = document.createElement("span");
-            rarity.className = "stored-rarity";
-            rarity.textContent = item.rarityName;
-
-            top.append(number, rarity);
-
-            const details = document.createElement("div");
-            details.className = "stored-details";
-
-            const c = item.characteristics || {};
-
-            details.textContent =
-                "ID: " + item.id +
-                " · Чистота: " + c.cleanliness + "%" +
-                " · Износ: " + c.wear + "%" +
-                " · Возраст: " + c.age + " лет" +
-                " · Сохранность: " + c.preservation + "%";
-
-            const price = document.createElement("div");
-            price.className = "stored-price";
-
-            const range = item.baseSellPrice || {};
-
-            price.textContent =
-                "Базовая цена: " +
-                Number(range.min || 0).toLocaleString("ru-RU") +
-                " – " +
-                Number(range.max || 0).toLocaleString("ru-RU") +
-                " 🪙";
-
-            const sellButton = document.createElement("button");
-            sellButton.className = "sell-stored-button";
-            sellButton.textContent = "ПРОДАТЬ НОМЕР";
-            sellButton.dataset.numberId = item.id;
-            sellButton.disabled = state.busy;
-
-            sellButton.addEventListener("click", () => {
-                sellStoredNumber(item.id);
-            });
-
-            card.append(top, details, price, sellButton);
-            list.appendChild(card);
+        tg?.HapticFeedback?.notificationOccurred("success");
+        if (tg?.showAlert) {
+            tg.showAlert("Место хранилища открыто!\nТеперь доступно: " + state.storageSlots + " из 5");
         }
-    }
-
-    // ========================================
-    // ЗАГРУЗКА ИГРОКА
-    // ========================================
-
-    async function loadPlayer() {
-        if (!tg || !tg.initData) {
-            setStatus("Открой игру через Telegram");
-            $("balance").textContent = "—";
-            return;
+    } catch (error) {
+        if (error.status && error.status < 500) {
+            state.purchaseRequestId = null;
         }
 
-        setStatus("Загрузка профиля...");
-
-        try {
-            const data = await apiRequest("/api/auth", {
-                initData: tg.initData
-            });
-
-            state.player = data.player;
-
-            state.pendingNumber = data.pendingNumber || null;
-            state.storedNumbers = data.storedNumbers || [];
-
-            state.storageSlots =
-                Number(data.storageSlots || data.player.storage_slots || 1);
-
-            setBalance(data.player.balance);
-
-            setStatus(
-                "Игрок: " + (data.player.first_name || "Игрок")
-            );
-
-            renderStorage();
-
-            if (state.pendingNumber) {
-                displayNumber(state.pendingNumber, {
-                    showActions: true,
-                    heading: "НЕ ЗАВЕРШЁННАЯ ГЕНЕРАЦИЯ",
-                    note: "Этот номер уже был создан и оплачен. Реши, сохранить его или продать."
-                });
-            } else {
-                hideResult();
-            }
-
-            updateInterface();
-
-        } catch (error) {
-            console.error("Ошибка загрузки профиля:", error);
-
-            setStatus(error.message);
-            $("balance").textContent = "—";
-        }
-    }
-
-    // ========================================
-    // ГЕНЕРАЦИЯ
-    // ========================================
-
-    async function generate() {
-        if (
-            !state.player ||
-            !tg?.initData ||
-            state.busy ||
-            state.pendingNumber
-        ) {
-            return;
+        if (typeof error.data?.balance === "number") {
+            setBalance(error.data.balance);
         }
 
-        if (Number(state.player.balance) < GENERATION_COST) {
-            setStatus("Недостаточно монет для генерации.");
-            return;
-        }
-
-        state.busy = true;
+        setStatus(error.message);
+        tg?.showAlert?.(error.message);
+    } finally {
+        state.busy = false;
         updateInterface();
+        renderStorage();
+    }
+}
 
-        $("generate").textContent = "ГЕНЕРАЦИЯ...";
-        setStatus("Создаём твой номер...");
+async function loadPlayer() {
+    if (!tg?.initData) {
+        setStatus("Открой игру через Telegram");
+        $("balance").textContent = "—";
+        renderStorageShop();
+        return;
+    }
 
-        try {
-            if (!state.requestId) {
-                state.requestId = createRequestId();
-            }
+    setStatus("Загрузка профиля...");
 
-            const data = await apiRequest("/api/generate", {
-                initData: tg.initData,
-                requestId: state.requestId
-            });
+    try {
+        const data = await apiRequest("/api/auth", {
+            initData: tg.initData
+        });
 
-            state.requestId = null;
+        state.player = data.player;
+        state.pendingNumber = data.pendingNumber || null;
+        state.storedNumbers = data.storedNumbers || [];
+        state.storageSlots = Number(data.storageSlots || data.player.storage_slots || 1);
 
-            setBalance(data.balance);
-            state.pendingNumber = data.number;
+        setBalance(data.player.balance);
+        setStatus("Игрок: " + (data.player.first_name || "Игрок"));
 
-            displayNumber(data.number, {
+        renderStorage();
+
+        if (state.pendingNumber) {
+            displayNumber(state.pendingNumber, {
                 showActions: true,
-                heading: "ТВОЙ РЕЗУЛЬТАТ",
-                note: "Номер создан! Забери его в хранилище или продай."
+                heading: "НЕ ЗАВЕРШЁННАЯ ГЕНЕРАЦИЯ",
+                note: "Этот номер уже был создан и оплачен. Реши, сохранить его или продать."
             });
-
-            setStatus(
-                data.duplicate
-                    ? "Предыдущий результат восстановлен."
-                    : "Новый номер успешно создан!"
-            );
-
-            if (tg.HapticFeedback) {
-                tg.HapticFeedback.notificationOccurred("success");
-            }
-
-        } catch (error) {
-            console.error("Ошибка генерации:", error);
-
-            if (typeof error.data?.balance === "number") {
-                setBalance(error.data.balance);
-            }
-
-            if (error.status && error.status < 500) {
-                state.requestId = null;
-            }
-
-            setStatus(error.message);
-
-            if (tg?.showAlert) {
-                tg.showAlert(error.message);
-            }
-
-        } finally {
-            state.busy = false;
-            updateInterface();
-        }
-    }
-
-    // ========================================
-    // СОХРАНЕНИЕ ВЫПАВШЕГО НОМЕРА
-    // ========================================
-
-    async function keepNumber() {
-        if (
-            !state.pendingNumber ||
-            state.busy ||
-            !tg?.initData
-        ) {
-            return;
+        } else {
+            hideResult();
         }
 
-        state.busy = true;
         updateInterface();
+    } catch (error) {
+        setStatus(error.message);
+        $("balance").textContent = "—";
+        console.error(error);
+    }
+}
 
-        setStatus("Сохраняем номер...");
+async function generate() {
+    if (!state.player || !tg?.initData || state.busy || state.pendingNumber) return;
 
-        try {
-            const data = await apiRequest(
-                "/api/numbers/" +
-                encodeURIComponent(state.pendingNumber.id) +
-                "/keep",
-                {
-                    initData: tg.initData
-                }
-            );
-
-            state.pendingNumber = null;
-            state.storageSlots = Number(data.storageSlots);
-
-            state.storedNumbers = [
-                data.number,
-                ...state.storedNumbers.filter(
-                    item => item.id !== data.number.id
-                )
-            ];
-
-            setBalance(data.balance);
-            renderStorage();
-
-            displayNumber(data.number, {
-                showActions: false,
-                heading: "НОМЕР СОХРАНЁН",
-                note:
-                    "Номер помещён в хранилище. Занято мест: " +
-                    data.storageUsed + " из " + MAX_STORAGE + "."
-            });
-
-            setStatus("Номер добавлен в твою коллекцию!");
-
-            if (tg.HapticFeedback) {
-                tg.HapticFeedback.notificationOccurred("success");
-            }
-
-        } catch (error) {
-            console.error("Ошибка сохранения:", error);
-
-            setStatus(error.message);
-
-            if (tg?.showAlert) {
-                tg.showAlert(error.message);
-            }
-
-        } finally {
-            state.busy = false;
-            updateInterface();
-            renderStorage();
-        }
+    if (Number(state.player.balance) < GENERATION_COST) {
+        setStatus("Недостаточно монет для генерации.");
+        return;
     }
 
-    // ========================================
-    // ПРОДАЖА ВЫПАВШЕГО НОМЕРА
-    // ========================================
+    state.busy = true;
+    updateInterface();
+    setStatus("Создаём твой номер...");
 
-    async function sellNumber() {
-        if (
-            !state.pendingNumber ||
-            state.busy ||
-            !tg?.initData
-        ) {
-            return;
-        }
+    try {
+        if (!state.requestId) state.requestId = createRequestId();
 
-        const confirmed = await confirmAction(
-            "Продать номер " +
-            state.pendingNumber.number + "?"
-        );
+        const data = await apiRequest("/api/generate", {
+            initData: tg.initData,
+            requestId: state.requestId
+        });
 
-        if (!confirmed) return;
+        state.requestId = null;
+        setBalance(data.balance);
+        state.pendingNumber = data.number;
 
-        state.busy = true;
+        displayNumber(data.number, {
+            showActions: true,
+            heading: "ТВОЙ РЕЗУЛЬТАТ",
+            note: "Номер создан! Забери его в хранилище или продай."
+        });
+
+        setStatus("Новый номер успешно создан!");
+        tg?.HapticFeedback?.notificationOccurred("success");
+    } catch (error) {
+        if (typeof error.data?.balance === "number") setBalance(error.data.balance);
+        if (error.status && error.status < 500) state.requestId = null;
+        setStatus(error.message);
+        tg?.showAlert?.(error.message);
+    } finally {
+        state.busy = false;
         updateInterface();
-
-        setStatus("Продаём номер...");
-
-        try {
-            const data = await apiRequest(
-                "/api/numbers/" +
-                encodeURIComponent(state.pendingNumber.id) +
-                "/sell",
-                {
-                    initData: tg.initData
-                }
-            );
-
-            state.pendingNumber = null;
-            setBalance(data.balance);
-
-            displayNumber(data.number, {
-                showActions: false,
-                heading: "НОМЕР ПРОДАН",
-                soldPrice: data.soldPrice,
-                note:
-                    "На баланс начислено " +
-                    formatCoins(data.soldPrice) + "."
-            });
-
-            setStatus("Номер успешно продан!");
-
-            if (tg.HapticFeedback) {
-                tg.HapticFeedback.notificationOccurred("success");
-            }
-
-        } catch (error) {
-            console.error("Ошибка продажи:", error);
-
-            setStatus(error.message);
-
-            if (tg?.showAlert) {
-                tg.showAlert(error.message);
-            }
-
-        } finally {
-            state.busy = false;
-            updateInterface();
-            renderStorage();
-        }
     }
+}
 
-    // ========================================
-    // ПРОДАЖА СОХРАНЁННОГО НОМЕРА
-    // ========================================
+async function keepNumber() {
+    if (!state.pendingNumber || state.busy || !tg?.initData) return;
 
-    async function sellStoredNumber(numberId) {
-        if (
-            !state.player ||
-            state.busy ||
-            !tg?.initData
-        ) {
-            return;
-        }
+    state.busy = true;
+    updateInterface();
+    setStatus("Сохраняем номер...");
 
-        const item = state.storedNumbers.find(
-            number => number.id === numberId
-        );
+    try {
+        const data = await apiRequest("/api/numbers/" + encodeURIComponent(state.pendingNumber.id) + "/keep", {
+            initData: tg.initData
+        });
 
-        if (!item) {
-            setStatus("Номер не найден в хранилище.");
-            return;
-        }
+        state.pendingNumber = null;
+        state.storageSlots = Number(data.storageSlots);
+        state.storedNumbers = [
+            data.number,
+            ...state.storedNumbers.filter(item => item.id !== data.number.id)
+        ];
 
-        const confirmed = await confirmAction(
-            "Продать сохранённый номер " +
-            item.number +
-            "? После продажи он исчезнет из хранилища."
-        );
+        setBalance(data.balance);
+        renderStorage();
 
-        if (!confirmed) return;
+        displayNumber(data.number, {
+            showActions: false,
+            heading: "НОМЕР СОХРАНЁН",
+            note: "Номер помещён в хранилище. Занято мест: " + data.storageUsed + " из 5."
+        });
 
-        state.busy = true;
+        setStatus("Номер добавлен в твою коллекцию!");
+    } catch (error) {
+        setStatus(error.message);
+        tg?.showAlert?.(error.message);
+    } finally {
+        state.busy = false;
         updateInterface();
-
-        setStatus("Продаём сохранённый номер...");
-
-        try {
-            const data = await apiRequest(
-                "/api/numbers/" +
-                encodeURIComponent(numberId) +
-                "/sell",
-                {
-                    initData: tg.initData
-                }
-            );
-
-            setBalance(data.balance);
-
-            state.storedNumbers = state.storedNumbers.filter(
-                number => number.id !== numberId
-            );
-
-            renderStorage();
-
-            setStatus(
-                "Номер " + item.number +
-                " продан за " + formatCoins(data.soldPrice) + "."
-            );
-
-            if (tg.HapticFeedback) {
-                tg.HapticFeedback.notificationOccurred("success");
-            }
-
-            if (tg?.showAlert) {
-                tg.showAlert(
-                    "Номер продан!\nПолучено: " +
-                    formatCoins(data.soldPrice)
-                );
-            }
-
-        } catch (error) {
-            console.error("Ошибка продажи из хранилища:", error);
-
-            setStatus(error.message);
-
-            if (tg?.showAlert) {
-                tg.showAlert(error.message);
-            }
-
-        } finally {
-            state.busy = false;
-            updateInterface();
-            renderStorage();
-        }
+        renderStorage();
     }
+}
 
-    // ========================================
-    // СОБЫТИЯ
-    // ========================================
+async function sellNumber() {
+    if (!state.pendingNumber || state.busy || !tg?.initData) return;
 
-    $("generate").addEventListener("click", generate);
-    $("keep").addEventListener("click", keepNumber);
-    $("sell").addEventListener("click", sellNumber);
+    const confirmed = await confirmAction("Продать номер " + state.pendingNumber.number + "?");
+    if (!confirmed) return;
 
-    loadPlayer();
+    state.busy = true;
+    updateInterface();
+
+    try {
+        const data = await apiRequest("/api/numbers/" + encodeURIComponent(state.pendingNumber.id) + "/sell", {
+            initData: tg.initData
+        });
+
+        state.pendingNumber = null;
+        setBalance(data.balance);
+
+        displayNumber(data.number, {
+            showActions: false,
+            heading: "НОМЕР ПРОДАН",
+            soldPrice: data.soldPrice,
+            note: "На баланс начислено " + formatCoins(data.soldPrice) + "."
+        });
+
+        setStatus("Номер успешно продан!");
+    } catch (error) {
+        setStatus(error.message);
+        tg?.showAlert?.(error.message);
+    } finally {
+        state.busy = false;
+        updateInterface();
+        renderStorage();
+    }
+}
+
+async function sellStoredNumber(numberId) {
+    if (!state.player || state.busy || !tg?.initData) return;
+
+    const item = state.storedNumbers.find(number => number.id === numberId);
+    if (!item) return;
+
+    const confirmed = await confirmAction("Продать сохранённый номер " + item.number + "?");
+    if (!confirmed) return;
+
+    state.busy = true;
+    updateInterface();
+    setStatus("Продаём сохранённый номер...");
+
+    try {
+        const data = await apiRequest("/api/numbers/" + encodeURIComponent(numberId) + "/sell", {
+            initData: tg.initData
+        });
+
+        setBalance(data.balance);
+        state.storedNumbers = state.storedNumbers.filter(number => number.id !== numberId);
+
+        renderStorage();
+        setStatus("Номер " + item.number + " продан за " + formatCoins(data.soldPrice) + ".");
+        tg?.showAlert?.("Номер продан!\nПолучено: " + formatCoins(data.soldPrice));
+    } catch (error) {
+        setStatus(error.message);
+        tg?.showAlert?.(error.message);
+    } finally {
+        state.busy = false;
+        updateInterface();
+        renderStorage();
+    }
+}
+
+$("generate").addEventListener("click", generate);
+$("keep").addEventListener("click", keepNumber);
+$("sell").addEventListener("click", sellNumber);
+
+loadPlayer();
 </script>
-
 </body>
 </html>
