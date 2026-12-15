@@ -123,5 +123,5 @@ ON storage_purchases(player_id);
 CREATE INDEX IF NOT EXISTS idx_upgrade_purchases_player
 ON upgrade_purchases(player_id);
 
-CREATE INDEX IF NOT EXISTS idx_daily_task_player_date
+CREATE INDEX IF NOT EXISTS idx_daily_tasks_player_date
 ON daily_task_progress(player_id, task_date);
