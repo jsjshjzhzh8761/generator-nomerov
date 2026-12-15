@@ -1,10 +1,15 @@
+
 const express = require("express");
+const path = require("path");
 
 const app = express();
 
 app.use(express.json());
 
-app.get("/", (req, res) => {
+// Интерфейс Telegram Mini App
+app.use(express.static(path.join(__dirname, "public")));
+
+app.get("/api/status", (req, res) => {
     res.json({
         status: "online",
         game: "ГЕНЕРАТОР НОМЕРОВ",
@@ -13,9 +18,7 @@ app.get("/", (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-    res.json({
-        status: "ok"
-    });
+    res.json({ status: "ok" });
 });
 
 const PORT = process.env.PORT || 3000;
