@@ -12,7 +12,6 @@ const {
 } = require("./game/generator");
 
 const app = express();
-
 app.use(express.json({ limit: "32kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -22,10 +21,6 @@ const pool = new Pool({
         ? { rejectUnauthorized: false }
         : undefined
 });
-
-// ========================================
-// НАСТРОЙКИ ИГРЫ
-// ========================================
 
 const STORAGE_MAX_SLOTS = 5;
 
@@ -43,7 +38,6 @@ const UPGRADE_CONFIG = {
         bonuses: [2, 3, 4, 5, 6],
         prices: [35000, 75000, 150000, 300000, 550000]
     },
-
     luck: {
         name: "Шанс хорошего номера",
         column: "luck_level",
@@ -51,6 +45,141 @@ const UPGRADE_CONFIG = {
         prices: [50000, 110000, 230000, 450000, 850000]
     }
 };
+
+// ========================================
+// ЕЖЕДНЕВНЫЕ ЗАДАНИЯ
+// ========================================
+
+const DAILY_TASKS = [
+    {
+        code: "generate_1",
+        title: "Первая генерация",
+        description: "Сделай 1 генерацию номера",
+        target: 1,
+        reward: 5000
+    },
+    {
+        code: "generate_3",
+        title: "Любитель генераций",
+        description: "Сделай 3 генерации номеров",
+        target: 3,
+        reward: 10000
+    },
+    {
+        code: "sell_1",
+        title: "Первая продажа",
+        description: "Продай 1 номер",
+        target: 1,
+        reward: 7500
+    },
+    {
+        code: "keep_1",
+        title: "Пополнение коллекции",
+        description: "Сохрани 1 номер в хранилище",
+        target: 1,
+        reward: 5000
+    },
+    {
+        code: "complete_3",
+        title: "Активный игрок",
+        description: "Выполни 3 других ежедневных задания",
+        target: 3,
+        reward: 10000
+    }
+];
+
+async function ensureDailyTasks(client, playerId) {
+    for (const task of DAILY_TASKS) {
+        await client.query(
+            `INSERT INTO daily_task_progress
+                (player_id, task_date, task_code, progress, target, reward)
+             VALUES ($1, CURRENT_DATE, $2, 0, $3, $4)
+             ON CONFLICT (player_id, task_date, task_code)
+             DO NOTHING`,
+            [playerId, task.code, task.target, task.reward]
+        );
+    }
+
+    await updateCombinedTask(client, playerId);
+}
+
+async function updateCombinedTask(client, playerId) {
+    const result = await client.query(
+        `SELECT COUNT(*) AS completed
+         FROM daily_task_progress
+         WHERE player_id = $1
+           AND task_date = CURRENT_DATE
+           AND task_code <> 'complete_3'
+           AND completed_at IS NOT NULL`,
+        [playerId]
+    );
+
+    const completed = Number(result.rows[0].completed);
+
+    await client.query(
+        `UPDATE daily_task_progress
+         SET progress = LEAST(target, $2),
+             completed_at = CASE
+                 WHEN $2 >= target THEN COALESCE(completed_at, NOW())
+                 ELSE NULL
+             END
+         WHERE player_id = $1
+           AND task_date = CURRENT_DATE
+           AND task_code = 'complete_3'`,
+        [playerId, completed]
+    );
+}
+
+async function advanceDailyTask(client, playerId, taskCode, amount = 1) {
+    await client.query(
+        `UPDATE daily_task_progress
+         SET progress = LEAST(target, progress + $3),
+             completed_at = CASE
+                 WHEN progress + $3 >= target
+                 THEN COALESCE(completed_at, NOW())
+                 ELSE completed_at
+             END
+         WHERE player_id = $1
+           AND task_date = CURRENT_DATE
+           AND task_code = $2`,
+        [playerId, taskCode, amount]
+    );
+
+    await updateCombinedTask(client, playerId);
+}
+
+async function getDailyTasks(client, playerId) {
+    await ensureDailyTasks(client, playerId);
+
+    const result = await client.query(
+        `SELECT task_code, progress, target, reward,
+                completed_at, claimed_at
+         FROM daily_task_progress
+         WHERE player_id = $1
+           AND task_date = CURRENT_DATE
+         ORDER BY id`,
+        [playerId]
+    );
+
+    const byCode = new Map(
+        result.rows.map(row => [row.task_code, row])
+    );
+
+    return DAILY_TASKS.map(task => {
+        const row = byCode.get(task.code);
+
+        return {
+            code: task.code,
+            title: task.title,
+            description: task.description,
+            progress: Number(row?.progress || 0),
+            target: Number(row?.target || task.target),
+            reward: Number(row?.reward || task.reward),
+            completed: Boolean(row?.completed_at),
+            claimed: Boolean(row?.claimed_at)
+        };
+    });
+}
 
 // ========================================
 // ОШИБКИ API
@@ -88,11 +217,8 @@ async function withTransaction(callback) {
 
     try {
         await client.query("BEGIN");
-
         const result = await callback(client);
-
         await client.query("COMMIT");
-
         return result;
     } catch (error) {
         try {
@@ -164,7 +290,6 @@ function verifyTelegramData(initData) {
 
     try {
         const user = JSON.parse(params.get("user"));
-
         return user && user.id ? user : null;
     } catch {
         return null;
@@ -175,23 +300,19 @@ function requireTelegramUser(req) {
     const user = verifyTelegramData(req.body?.initData);
 
     if (!user) {
-        throw new HttpError(
-            401,
-            "Не удалось подтвердить данные Telegram"
-        );
+        throw new HttpError(401, "Не удалось подтвердить данные Telegram");
     }
 
     return user;
 }
 
 // ========================================
-// ПОЛУЧЕНИЕ ПРОФИЛЯ С БЛОКИРОВКОЙ
+// ПОЛУЧЕНИЕ ИГРОКА
 // ========================================
 
 async function getPlayerForUpdate(client, user) {
     const insertResult = await client.query(
-        `INSERT INTO players
-            (telegram_id, username, first_name)
+        `INSERT INTO players (telegram_id, username, first_name)
          VALUES ($1, $2, $3)
          ON CONFLICT (telegram_id)
          DO UPDATE SET
@@ -232,8 +353,6 @@ function getUpgradeState(player) {
         .slice(0, speedLevel)
         .reduce((sum, value) => sum + value, 0);
 
-    // Для удачи бонус текущего уровня является итоговым,
-    // а не суммой бонусов всех предыдущих уровней.
     const luckBonus = luckLevel > 0
         ? luck.bonuses[luckLevel - 1]
         : 0;
@@ -243,27 +362,18 @@ function getUpgradeState(player) {
             level: speedLevel,
             maxLevel: 5,
             bonus: speedBonus,
-            nextBonus: speedLevel < 5
-                ? speed.bonuses[speedLevel]
-                : null,
+            nextBonus: speedLevel < 5 ? speed.bonuses[speedLevel] : null,
             nextTotalBonus: speedLevel < 5
                 ? speedBonus + speed.bonuses[speedLevel]
                 : speedBonus,
-            nextPrice: speedLevel < 5
-                ? speed.prices[speedLevel]
-                : null
+            nextPrice: speedLevel < 5 ? speed.prices[speedLevel] : null
         },
-
         luck: {
             level: luckLevel,
             maxLevel: 5,
             bonus: luckBonus,
-            nextBonus: luckLevel < 5
-                ? luck.bonuses[luckLevel]
-                : null,
-            nextPrice: luckLevel < 5
-                ? luck.prices[luckLevel]
-                : null
+            nextBonus: luckLevel < 5 ? luck.bonuses[luckLevel] : null,
+            nextPrice: luckLevel < 5 ? luck.prices[luckLevel] : null
         }
     };
 }
@@ -276,41 +386,29 @@ function formatNumber(row) {
     const saved = row.characteristics || {};
     const meta = saved._meta || {};
 
-    const rarity = RARITIES.find(
-        item => item.id === row.rarity
-    );
+    const rarity = RARITIES.find(item => item.id === row.rarity);
 
     return {
         id: String(row.id),
         number: row.number,
-
         rarity: row.rarity,
         rarityName: rarity?.name || row.rarity,
-
         rarityChance: meta.rarityChance ?? rarity?.chance ?? null,
-
         baseSellPrice: meta.baseSellPrice || {
             min: rarity?.sellMin ?? 0,
             max: rarity?.sellMax ?? 0
         },
-
         condition: row.condition,
         status: row.status,
-
         combinationType: meta.combinationType || null,
         specialLetterSeries: meta.specialLetterSeries || false,
-
         characteristics: {
             cleanliness: saved.cleanliness,
             wear: saved.wear,
             age: saved.age,
             preservation: saved.preservation
         },
-
-        soldPrice: row.sold_price == null
-            ? null
-            : Number(row.sold_price),
-
+        soldPrice: row.sold_price == null ? null : Number(row.sold_price),
         createdAt: new Date(row.created_at).toISOString()
     };
 }
@@ -323,17 +421,10 @@ function calculateSalePrice(row) {
     const saved = row.characteristics || {};
     const meta = saved._meta || {};
 
-    const rarity = RARITIES.find(
-        item => item.id === row.rarity
-    );
+    const rarity = RARITIES.find(item => item.id === row.rarity);
 
-    const min = Number(
-        meta.baseSellPrice?.min ?? rarity?.sellMin
-    );
-
-    const max = Number(
-        meta.baseSellPrice?.max ?? rarity?.sellMax
-    );
+    const min = Number(meta.baseSellPrice?.min ?? rarity?.sellMin);
+    const max = Number(meta.baseSellPrice?.max ?? rarity?.sellMax);
 
     if (
         !Number.isSafeInteger(min) ||
@@ -364,7 +455,7 @@ app.get("/api/status", (req, res) => {
 });
 
 // ========================================
-// АВТОРИЗАЦИЯ И ЗАГРУЗКА ИГРОКА
+// ЗАГРУЗКА ИГРОКА
 // ========================================
 
 app.post("/api/auth", async (req, res) => {
@@ -379,8 +470,7 @@ app.post("/api/auth", async (req, res) => {
                         characteristics, status, sold_price, created_at
                  FROM numbers
                  WHERE player_id = $1 AND status = 'pending'
-                 ORDER BY id DESC
-                 LIMIT 1`,
+                 ORDER BY id DESC LIMIT 1`,
                 [player.id]
             );
 
@@ -393,6 +483,8 @@ app.post("/api/auth", async (req, res) => {
                 [player.id]
             );
 
+            const dailyTasks = await getDailyTasks(client, player.id);
+
             return {
                 player: {
                     ...player,
@@ -401,32 +493,111 @@ app.post("/api/auth", async (req, res) => {
                     speed_level: Number(player.speed_level),
                     luck_level: Number(player.luck_level)
                 },
-
                 pendingNumber: pendingResult.rows.length
                     ? formatNumber(pendingResult.rows[0])
                     : null,
-
                 storedNumbers: storedResult.rows.map(formatNumber),
-
                 storageUsed: storedResult.rows.length,
-
                 storageSlots: Number(player.storage_slots),
-
-                upgrades: getUpgradeState(player)
+                upgrades: getUpgradeState(player),
+                dailyTasks
             };
         });
 
-        res.json({
-            success: true,
-            ...data
+        res.json({ success: true, ...data });
+    } catch (error) {
+        return sendError(res, error, "Ошибка загрузки профиля");
+    }
+});
+
+// ========================================
+// ПОЛУЧЕНИЕ НАГРАДЫ ЗА ЗАДАНИЕ
+// ========================================
+
+app.post("/api/daily-tasks/claim", async (req, res) => {
+    try {
+        const user = requireTelegramUser(req);
+        const taskCode = req.body?.taskCode;
+
+        if (!DAILY_TASKS.some(task => task.code === taskCode)) {
+            throw new HttpError(400, "Неизвестное задание");
+        }
+
+        const result = await withTransaction(async client => {
+            const player = await getPlayerForUpdate(client, user);
+
+            await ensureDailyTasks(client, player.id);
+
+            const taskResult = await client.query(
+                `SELECT task_code, progress, target, reward,
+                        completed_at, claimed_at
+                 FROM daily_task_progress
+                 WHERE player_id = $1
+                   AND task_date = CURRENT_DATE
+                   AND task_code = $2
+                 FOR UPDATE`,
+                [player.id, taskCode]
+            );
+
+            if (!taskResult.rows.length) {
+                throw new HttpError(404, "Задание не найдено");
+            }
+
+            const task = taskResult.rows[0];
+
+            if (task.claimed_at) {
+                return {
+                    duplicate: true,
+                    reward: Number(task.reward),
+                    balance: Number(player.balance),
+                    dailyTasks: await getDailyTasks(client, player.id)
+                };
+            }
+
+            if (!task.completed_at || Number(task.progress) < Number(task.target)) {
+                throw new HttpError(400, "Задание ещё не выполнено");
+            }
+
+            const updated = await client.query(
+                `UPDATE players
+                 SET balance = balance + $1
+                 WHERE id = $2
+                 RETURNING balance`,
+                [task.reward, player.id]
+            );
+
+            await client.query(
+                `UPDATE daily_task_progress
+                 SET claimed_at = NOW()
+                 WHERE player_id = $1
+                   AND task_date = CURRENT_DATE
+                   AND task_code = $2
+                   AND claimed_at IS NULL`,
+                [player.id, taskCode]
+            );
+
+            await client.query(
+                `INSERT INTO transactions
+                    (player_id, amount, type, description)
+                 VALUES ($1, $2, 'daily_task_reward', $3)`,
+                [
+                    player.id,
+                    task.reward,
+                    `Награда за ежедневное задание: ${taskCode}`
+                ]
+            );
+
+            return {
+                duplicate: false,
+                reward: Number(task.reward),
+                balance: Number(updated.rows[0].balance),
+                dailyTasks: await getDailyTasks(client, player.id)
+            };
         });
 
+        res.json({ success: true, ...result });
     } catch (error) {
-        return sendError(
-            res,
-            error,
-            "Ошибка загрузки профиля"
-        );
+        return sendError(res, error, "Не удалось получить награду");
     }
 });
 
@@ -443,21 +614,18 @@ app.post("/api/generate", async (req, res) => {
             typeof requestId !== "string" ||
             !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)
         ) {
-            throw new HttpError(
-                400,
-                "Некорректный идентификатор запроса"
-            );
+            throw new HttpError(400, "Некорректный идентификатор запроса");
         }
 
         const result = await withTransaction(async client => {
             const player = await getPlayerForUpdate(client, user);
+            await ensureDailyTasks(client, player.id);
 
             const existingResult = await client.query(
                 `SELECT id, number, rarity, condition,
                         characteristics, status, sold_price, created_at
                  FROM numbers
-                 WHERE player_id = $1
-                   AND generation_request_id = $2`,
+                 WHERE player_id = $1 AND generation_request_id = $2`,
                 [player.id, requestId]
             );
 
@@ -465,34 +633,27 @@ app.post("/api/generate", async (req, res) => {
                 return {
                     duplicate: true,
                     balance: Number(player.balance),
-                    number: formatNumber(existingResult.rows[0])
+                    number: formatNumber(existingResult.rows[0]),
+                    dailyTasks: await getDailyTasks(client, player.id)
                 };
             }
 
             const pendingResult = await client.query(
-                `SELECT id
-                 FROM numbers
+                `SELECT id FROM numbers
                  WHERE player_id = $1 AND status = 'pending'
                  LIMIT 1`,
                 [player.id]
             );
 
             if (pendingResult.rows.length > 0) {
-                throw new HttpError(
-                    409,
-                    "Сначала сохрани или продай предыдущий номер"
-                );
+                throw new HttpError(409, "Сначала сохрани или продай предыдущий номер");
             }
 
             if (Number(player.balance) < GENERATION_COST) {
-                throw new HttpError(
-                    400,
-                    "Недостаточно монет для генерации",
-                    {
-                        balance: Number(player.balance),
-                        required: GENERATION_COST
-                    }
-                );
+                throw new HttpError(400, "Недостаточно монет для генерации", {
+                    balance: Number(player.balance),
+                    required: GENERATION_COST
+                });
             }
 
             const generated = generateNumber();
@@ -505,13 +666,12 @@ app.post("/api/generate", async (req, res) => {
                 [GENERATION_COST, player.id]
             );
 
-            if (balanceResult.rows.length === 0) {
+            if (!balanceResult.rows.length) {
                 throw new HttpError(400, "Недостаточно монет");
             }
 
             const savedCharacteristics = {
                 ...generated.characteristics,
-
                 _meta: {
                     letters: generated.letters,
                     digits: generated.digits,
@@ -525,10 +685,8 @@ app.post("/api/generate", async (req, res) => {
 
             const numberResult = await client.query(
                 `INSERT INTO numbers
-                    (
-                        player_id, number, rarity, condition,
-                        characteristics, status, generation_request_id
-                    )
+                    (player_id, number, rarity, condition,
+                     characteristics, status, generation_request_id)
                  VALUES ($1, $2, $3, $4, $5::jsonb, 'pending', $6)
                  RETURNING id, number, rarity, condition,
                            characteristics, status, sold_price, created_at`,
@@ -545,20 +703,23 @@ app.post("/api/generate", async (req, res) => {
             await client.query(
                 `INSERT INTO transactions
                     (player_id, amount, type, description)
-                 VALUES ($1, $2, $3, $4)`,
+                 VALUES ($1, $2, 'generation', $3)`,
                 [
                     player.id,
                     -GENERATION_COST,
-                    "generation",
                     `Генерация номера ${generated.number}`
                 ]
             );
+
+            await advanceDailyTask(client, player.id, "generate_1");
+            await advanceDailyTask(client, player.id, "generate_3");
 
             return {
                 duplicate: false,
                 cost: GENERATION_COST,
                 balance: Number(balanceResult.rows[0].balance),
-                number: formatNumber(numberResult.rows[0])
+                number: formatNumber(numberResult.rows[0]),
+                dailyTasks: await getDailyTasks(client, player.id)
             };
         });
 
@@ -566,13 +727,8 @@ app.post("/api/generate", async (req, res) => {
             success: true,
             ...result
         });
-
     } catch (error) {
-        return sendError(
-            res,
-            error,
-            "Не удалось выполнить генерацию"
-        );
+        return sendError(res, error, "Не удалось выполнить генерацию");
     }
 });
 
@@ -591,6 +747,7 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
 
         const result = await withTransaction(async client => {
             const player = await getPlayerForUpdate(client, user);
+            await ensureDailyTasks(client, player.id);
 
             const numberResult = await client.query(
                 `SELECT id, number, rarity, condition,
@@ -601,7 +758,7 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
                 [numberId, player.id]
             );
 
-            if (numberResult.rows.length === 0) {
+            if (!numberResult.rows.length) {
                 throw new HttpError(404, "Номер не найден");
             }
 
@@ -623,27 +780,20 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
                     balance: Number(player.balance),
                     storageUsed,
                     storageSlots,
-                    number: formatNumber(number)
+                    number: formatNumber(number),
+                    dailyTasks: await getDailyTasks(client, player.id)
                 };
             }
 
             if (number.status !== "pending") {
-                throw new HttpError(
-                    409,
-                    "Этот номер уже был продан"
-                );
+                throw new HttpError(409, "Этот номер уже был продан");
             }
 
-            if (
-                storageSlots < 1 ||
-                storageSlots > STORAGE_MAX_SLOTS ||
-                storageUsed >= storageSlots
-            ) {
-                throw new HttpError(
-                    409,
-                    "В хранилище нет свободных мест",
-                    { storageUsed, storageSlots }
-                );
+            if (storageUsed >= storageSlots) {
+                throw new HttpError(409, "В хранилище нет свободных мест", {
+                    storageUsed,
+                    storageSlots
+                });
             }
 
             const updated = await client.query(
@@ -655,26 +805,28 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
                 [numberId, player.id]
             );
 
+            await client.query(
+                `INSERT INTO transactions
+                    (player_id, amount, type, description)
+                 VALUES ($1, 0, 'keep', $2)`,
+                [player.id, `Сохранение номера ${number.number}`]
+            );
+
+            await advanceDailyTask(client, player.id, "keep_1");
+
             return {
                 duplicate: false,
                 balance: Number(player.balance),
                 storageUsed: storageUsed + 1,
                 storageSlots,
-                number: formatNumber(updated.rows[0])
+                number: formatNumber(updated.rows[0]),
+                dailyTasks: await getDailyTasks(client, player.id)
             };
         });
 
-        res.json({
-            success: true,
-            ...result
-        });
-
+        res.json({ success: true, ...result });
     } catch (error) {
-        return sendError(
-            res,
-            error,
-            "Не удалось сохранить номер"
-        );
+        return sendError(res, error, "Не удалось сохранить номер");
     }
 });
 
@@ -693,6 +845,7 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
 
         const result = await withTransaction(async client => {
             const player = await getPlayerForUpdate(client, user);
+            await ensureDailyTasks(client, player.id);
 
             const numberResult = await client.query(
                 `SELECT id, number, rarity, condition,
@@ -703,7 +856,7 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
                 [numberId, player.id]
             );
 
-            if (numberResult.rows.length === 0) {
+            if (!numberResult.rows.length) {
                 throw new HttpError(404, "Номер не найден");
             }
 
@@ -714,7 +867,8 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
                     duplicate: true,
                     balance: Number(player.balance),
                     soldPrice: Number(number.sold_price),
-                    number: formatNumber(number)
+                    number: formatNumber(number),
+                    dailyTasks: await getDailyTasks(client, player.id)
                 };
             }
 
@@ -734,8 +888,7 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
 
             const updated = await client.query(
                 `UPDATE numbers
-                 SET status = 'sold',
-                     sold_price = $1
+                 SET status = 'sold', sold_price = $1
                  WHERE id = $2 AND player_id = $3
                  RETURNING id, number, rarity, condition,
                            characteristics, status, sold_price, created_at`,
@@ -745,34 +898,24 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
             await client.query(
                 `INSERT INTO transactions
                     (player_id, amount, type, description)
-                 VALUES ($1, $2, $3, $4)`,
-                [
-                    player.id,
-                    salePrice,
-                    "sale",
-                    `Продажа номера ${number.number}`
-                ]
+                 VALUES ($1, $2, 'sale', $3)`,
+                [player.id, salePrice, `Продажа номера ${number.number}`]
             );
+
+            await advanceDailyTask(client, player.id, "sell_1");
 
             return {
                 duplicate: false,
                 soldPrice: salePrice,
                 balance: Number(balanceResult.rows[0].balance),
-                number: formatNumber(updated.rows[0])
+                number: formatNumber(updated.rows[0]),
+                dailyTasks: await getDailyTasks(client, player.id)
             };
         });
 
-        res.json({
-            success: true,
-            ...result
-        });
-
+        res.json({ success: true, ...result });
     } catch (error) {
-        return sendError(
-            res,
-            error,
-            "Не удалось продать номер"
-        );
+        return sendError(res, error, "Не удалось продать номер");
     }
 });
 
@@ -789,10 +932,7 @@ app.post("/api/storage/purchase", async (req, res) => {
             typeof requestId !== "string" ||
             !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)
         ) {
-            throw new HttpError(
-                400,
-                "Некорректный идентификатор покупки"
-            );
+            throw new HttpError(400, "Некорректный идентификатор покупки");
         }
 
         const result = await withTransaction(async client => {
@@ -805,7 +945,7 @@ app.post("/api/storage/purchase", async (req, res) => {
                 [player.id, requestId]
             );
 
-            if (existing.rows.length > 0) {
+            if (existing.rows.length) {
                 return {
                     duplicate: true,
                     purchasedSlot: Number(existing.rows[0].slot_number),
@@ -818,10 +958,7 @@ app.post("/api/storage/purchase", async (req, res) => {
             const currentSlots = Number(player.storage_slots);
 
             if (currentSlots >= STORAGE_MAX_SLOTS) {
-                throw new HttpError(
-                    400,
-                    "Все места хранилища уже открыты"
-                );
+                throw new HttpError(400, "Все места хранилища уже открыты");
             }
 
             const nextSlot = currentSlots + 1;
@@ -832,21 +969,16 @@ app.post("/api/storage/purchase", async (req, res) => {
             }
 
             if (Number(player.balance) < price) {
-                throw new HttpError(
-                    400,
-                    "Недостаточно монет для покупки места",
-                    {
-                        balance: Number(player.balance),
-                        required: price,
-                        nextSlot
-                    }
-                );
+                throw new HttpError(400, "Недостаточно монет для покупки места", {
+                    balance: Number(player.balance),
+                    required: price,
+                    nextSlot
+                });
             }
 
             const updated = await client.query(
                 `UPDATE players
-                 SET balance = balance - $1,
-                     storage_slots = $2
+                 SET balance = balance - $1, storage_slots = $2
                  WHERE id = $3 AND balance >= $1
                  RETURNING balance, storage_slots`,
                 [price, nextSlot, player.id]
@@ -862,11 +994,10 @@ app.post("/api/storage/purchase", async (req, res) => {
             await client.query(
                 `INSERT INTO transactions
                     (player_id, amount, type, description)
-                 VALUES ($1, $2, $3, $4)`,
+                 VALUES ($1, $2, 'storage_purchase', $3)`,
                 [
                     player.id,
                     -price,
-                    "storage_purchase",
                     `Покупка места хранилища №${nextSlot}`
                 ]
             );
@@ -880,17 +1011,9 @@ app.post("/api/storage/purchase", async (req, res) => {
             };
         });
 
-        res.json({
-            success: true,
-            ...result
-        });
-
+        res.json({ success: true, ...result });
     } catch (error) {
-        return sendError(
-            res,
-            error,
-            "Не удалось купить место хранилища"
-        );
+        return sendError(res, error, "Не удалось купить место хранилища");
     }
 });
 
@@ -901,25 +1024,18 @@ app.post("/api/storage/purchase", async (req, res) => {
 app.post("/api/upgrades/purchase", async (req, res) => {
     try {
         const user = requireTelegramUser(req);
-
         const branch = req.body?.branch;
         const requestId = req.body?.requestId;
 
-        if (!Object.hasOwn(UPGRADE_CONFIG, branch)) {
-            throw new HttpError(
-                400,
-                "Неизвестная ветка прокачки"
-            );
+        if (!Object.prototype.hasOwnProperty.call(UPGRADE_CONFIG, branch)) {
+            throw new HttpError(400, "Неизвестная ветка прокачки");
         }
 
         if (
             typeof requestId !== "string" ||
             !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)
         ) {
-            throw new HttpError(
-                400,
-                "Некорректный идентификатор покупки"
-            );
+            throw new HttpError(400, "Некорректный идентификатор покупки");
         }
 
         const config = UPGRADE_CONFIG[branch];
@@ -927,8 +1043,6 @@ app.post("/api/upgrades/purchase", async (req, res) => {
         const result = await withTransaction(async client => {
             const player = await getPlayerForUpdate(client, user);
 
-            // Повторный запрос возвращает прежнюю покупку
-            // без повторного списания монет.
             const existing = await client.query(
                 `SELECT branch, level, bonus, price
                  FROM upgrade_purchases
@@ -936,7 +1050,7 @@ app.post("/api/upgrades/purchase", async (req, res) => {
                 [player.id, requestId]
             );
 
-            if (existing.rows.length > 0) {
+            if (existing.rows.length) {
                 const purchase = existing.rows[0];
 
                 return {
@@ -954,88 +1068,47 @@ app.post("/api/upgrades/purchase", async (req, res) => {
             const currentLevel = Number(player[config.column] || 0);
 
             if (currentLevel >= 5) {
-                throw new HttpError(
-                    400,
-                    "Все уровни этой ветки уже открыты"
-                );
+                throw new HttpError(400, "Все уровни этой ветки уже открыты");
             }
 
-            // Разрешено покупать только следующий уровень.
             const nextLevel = currentLevel + 1;
             const price = config.prices[currentLevel];
             const bonus = config.bonuses[currentLevel];
 
-            if (
-                !Number.isSafeInteger(price) ||
-                typeof bonus !== "number"
-            ) {
-                throw new HttpError(
-                    500,
-                    "Не удалось определить параметры улучшения"
-                );
-            }
-
             if (Number(player.balance) < price) {
-                throw new HttpError(
-                    400,
-                    "Недостаточно монет для улучшения",
-                    {
-                        balance: Number(player.balance),
-                        required: price,
-                        branch,
-                        nextLevel
-                    }
-                );
+                throw new HttpError(400, "Недостаточно монет для улучшения", {
+                    balance: Number(player.balance),
+                    required: price,
+                    branch,
+                    nextLevel
+                });
             }
-
-            // Название столбца берётся только из
-            // заранее заданной конфигурации игры.
-            const updateQuery = `
-                UPDATE players
-                SET balance = balance - $1,
-                    ${config.column} = $2
-                WHERE id = $3 AND balance >= $1
-                RETURNING balance, speed_level, luck_level
-            `;
 
             const updated = await client.query(
-                updateQuery,
+                `UPDATE players
+                 SET balance = balance - $1,
+                     ${config.column} = $2
+                 WHERE id = $3 AND balance >= $1
+                 RETURNING balance, speed_level, luck_level`,
                 [price, nextLevel, player.id]
             );
 
-            if (updated.rows.length === 0) {
-                throw new HttpError(
-                    400,
-                    "Недостаточно монет для улучшения"
-                );
+            if (!updated.rows.length) {
+                throw new HttpError(400, "Недостаточно монет для улучшения");
             }
 
-            // Сохраняем покупку и её параметры.
             await client.query(
                 `INSERT INTO upgrade_purchases
                     (player_id, request_id, branch, level, bonus, price)
                  VALUES ($1, $2, $3, $4, $5, $6)`,
-                [
-                    player.id,
-                    requestId,
-                    branch,
-                    nextLevel,
-                    bonus,
-                    price
-                ]
+                [player.id, requestId, branch, nextLevel, bonus, price]
             );
 
-            // Записываем списание в историю.
             await client.query(
                 `INSERT INTO transactions
                     (player_id, amount, type, description)
-                 VALUES ($1, $2, $3, $4)`,
-                [
-                    player.id,
-                    -price,
-                    "upgrade_purchase",
-                    `Прокачка "${config.name}", уровень ${nextLevel}`
-                ]
+                 VALUES ($1, $2, 'upgrade_purchase', $3)`,
+                [-price, player.id, `Прокачка "${config.name}", уровень ${nextLevel}`]
             );
 
             const updatedPlayer = {
@@ -1057,17 +1130,9 @@ app.post("/api/upgrades/purchase", async (req, res) => {
             };
         });
 
-        res.json({
-            success: true,
-            ...result
-        });
-
+        res.json({ success: true, ...result });
     } catch (error) {
-        return sendError(
-            res,
-            error,
-            "Не удалось купить улучшение"
-        );
+        return sendError(res, error, "Не удалось купить улучшение");
     }
 });
 
@@ -1087,12 +1152,7 @@ async function startServer() {
 
         await pool.query("SELECT 1");
 
-        const schemaPath = path.join(
-            __dirname,
-            "database",
-            "schema.sql"
-        );
-
+        const schemaPath = path.join(__dirname, "database", "schema.sql");
         const schema = fs.readFileSync(schemaPath, "utf8");
 
         await pool.query(schema);
@@ -1105,13 +1165,13 @@ async function startServer() {
         console.log("Продажа номеров подключена");
         console.log("Покупка мест хранилища подключена");
         console.log("Система прокачки подключена");
+        console.log("Ежедневные задания подключены");
 
         const PORT = process.env.PORT || 3000;
 
         app.listen(PORT, "0.0.0.0", () => {
             console.log(`Game server started on port ${PORT}`);
         });
-
     } catch (error) {
         console.error("Ошибка запуска:", error);
         process.exit(1);
