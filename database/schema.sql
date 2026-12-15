@@ -1,9 +1,9 @@
 
 -- =========================================
--- ГЕНЕРАТОР НОМЕРОВ — СХЕМА БАЗЫ
+-- ГЕНЕРАТОР НОМЕРОВ — СХЕМА БАЗЫ ДАННЫХ
 -- =========================================
 
--- Игроки
+-- ИГРОКИ
 CREATE TABLE IF NOT EXISTS players (
     id BIGSERIAL PRIMARY KEY,
     telegram_id BIGINT UNIQUE NOT NULL,
@@ -21,7 +21,7 @@ ALTER TABLE players
 ADD COLUMN IF NOT EXISTS storage_slots INTEGER NOT NULL DEFAULT 1;
 
 
--- Номера
+-- НОМЕРА
 CREATE TABLE IF NOT EXISTS numbers (
     id BIGSERIAL PRIMARY KEY,
     player_id BIGINT NOT NULL
@@ -46,7 +46,7 @@ ALTER TABLE numbers
 ADD COLUMN IF NOT EXISTS sold_price BIGINT;
 
 
--- История операций
+-- ИСТОРИЯ ОПЕРАЦИЙ
 CREATE TABLE IF NOT EXISTS transactions (
     id BIGSERIAL PRIMARY KEY,
     player_id BIGINT NOT NULL
@@ -55,6 +55,23 @@ CREATE TABLE IF NOT EXISTS transactions (
     type TEXT NOT NULL,
     description TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+
+-- ПОКУПКИ МЕСТ ХРАНИЛИЩА
+CREATE TABLE IF NOT EXISTS storage_purchases (
+    id BIGSERIAL PRIMARY KEY,
+    player_id BIGINT NOT NULL
+        REFERENCES players(id) ON DELETE CASCADE,
+    request_id UUID NOT NULL,
+    slot_number INTEGER NOT NULL
+        CHECK (slot_number BETWEEN 2 AND 5),
+    price BIGINT NOT NULL
+        CHECK (price >= 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    UNIQUE (player_id, request_id),
+    UNIQUE (player_id, slot_number)
 );
 
 
@@ -75,3 +92,6 @@ ON transactions(player_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_numbers_generation_request
 ON numbers(player_id, generation_request_id)
 WHERE generation_request_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_storage_purchases_player
+ON storage_purchases(player_id);
