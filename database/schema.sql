@@ -1,8 +1,9 @@
-
+\
 -- =========================================
--- ГЕНЕРАТОР НОМЕРОВ — СХЕМА БАЗЫ
+-- ГЕНЕРАТОР НОМЕРОВ — БАЗА ДАННЫХ
 -- =========================================
 
+-- Игроки
 CREATE TABLE IF NOT EXISTS players (
     id BIGSERIAL PRIMARY KEY,
     telegram_id BIGINT UNIQUE NOT NULL,
@@ -16,25 +17,30 @@ ALTER TABLE players
 ALTER COLUMN balance SET DEFAULT 25000;
 
 
--- Номера игроков
+-- Номера
 CREATE TABLE IF NOT EXISTS numbers (
     id BIGSERIAL PRIMARY KEY,
     player_id BIGINT NOT NULL
         REFERENCES players(id) ON DELETE CASCADE,
     number TEXT NOT NULL,
     rarity TEXT NOT NULL DEFAULT 'common',
-    condition TEXT NOT NULL DEFAULT 'new',
+    condition TEXT NOT NULL DEFAULT 'unclassified',
     characteristics JSONB NOT NULL DEFAULT '{}'::jsonb,
     status TEXT NOT NULL DEFAULT 'stored',
     generation_request_id TEXT,
+    sold_price BIGINT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Обновление существующей таблицы
 ALTER TABLE numbers
 ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'stored';
 
 ALTER TABLE numbers
 ADD COLUMN IF NOT EXISTS generation_request_id TEXT;
+
+ALTER TABLE numbers
+ADD COLUMN IF NOT EXISTS sold_price BIGINT;
 
 
 -- История операций
@@ -49,14 +55,7 @@ CREATE TABLE IF NOT EXISTS transactions (
 );
 
 
--- =========================================
--- ОДНОРАЗОВОЕ ОБНОВЛЕНИЕ ТЕСТОВОГО БАЛАНСА
--- =========================================
-
--- Обновляем только старые неиспользованные профили
--- со стартовыми 1000 монетами.
--- Профили с номерами или историей операций не затрагиваем.
-
+-- Обновление старого тестового баланса
 UPDATE players AS p
 SET balance = 25000
 WHERE p.balance = 1000
@@ -72,10 +71,7 @@ AND NOT EXISTS (
 );
 
 
--- =========================================
--- ИНДЕКСЫ
--- =========================================
-
+-- Индексы
 CREATE INDEX IF NOT EXISTS idx_numbers_player
 ON numbers(player_id);
 
