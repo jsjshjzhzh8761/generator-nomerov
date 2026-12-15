@@ -132,17 +132,16 @@ function formatNumber(row) {
             preservation: saved.preservation
         },
 
-        soldPrice: row.sold_price === null ||
-            row.sold_price === undefined
-                ? null
-                : Number(row.sold_price),
+        soldPrice: row.sold_price == null
+            ? null
+            : Number(row.sold_price),
 
         createdAt: new Date(row.created_at).toISOString()
     };
 }
 
 // ========================================
-// РАСЧЁТ ЦЕНЫ ПРОДАЖИ
+// ЦЕНА ПРОДАЖИ
 // ========================================
 
 function calculateSalePrice(row) {
@@ -170,7 +169,6 @@ function calculateSalePrice(row) {
         throw new Error("Некорректный диапазон цены номера");
     }
 
-    // Случайная цена внутри базового диапазона редкости.
     return crypto.randomInt(min, max + 1);
 }
 
@@ -191,7 +189,7 @@ app.get("/api/status", (req, res) => {
 });
 
 // ========================================
-// АВТОРИЗАЦИЯ И РЕГИСТРАЦИЯ
+// АВТОРИЗАЦИЯ И СОСТОЯНИЕ ИГРОКА
 // ========================================
 
 app.post("/api/auth", async (req, res) => {
@@ -204,7 +202,7 @@ app.post("/api/auth", async (req, res) => {
             });
         }
 
-        const result = await pool.query(
+        const playerResult = await pool.query(
             `INSERT INTO players
                 (telegram_id, username, first_name)
              VALUES ($1, $2, $3)
@@ -221,9 +219,47 @@ app.post("/api/auth", async (req, res) => {
             ]
         );
 
+        const player = playerResult.rows[0];
+
+        // Получаем номер, который ещё ожидает решения.
+        const pendingResult = await pool.query(
+            `SELECT id, number, rarity, condition,
+                    characteristics, status, sold_price, created_at
+             FROM numbers
+             WHERE player_id = $1 AND status = 'pending'
+             ORDER BY id DESC
+             LIMIT 1`,
+            [player.id]
+        );
+
+        // Получаем сохранённые номера.
+        const storedResult = await pool.query(
+            `SELECT id, number, rarity, condition,
+                    characteristics, status, sold_price, created_at
+             FROM numbers
+             WHERE player_id = $1 AND status = 'stored'
+             ORDER BY id DESC`,
+            [player.id]
+        );
+
         res.json({
             success: true,
-            player: result.rows[0]
+
+            player: {
+                ...player,
+                balance: Number(player.balance),
+                storage_slots: Number(player.storage_slots)
+            },
+
+            pendingNumber: pendingResult.rows.length
+                ? formatNumber(pendingResult.rows[0])
+                : null,
+
+            storedNumbers: storedResult.rows.map(formatNumber),
+
+            storageUsed: storedResult.rows.length,
+
+            storageSlots: Number(player.storage_slots)
         });
 
     } catch (error) {
@@ -268,7 +304,6 @@ app.post("/api/generate", async (req, res) => {
         await client.query("BEGIN");
         transactionStarted = true;
 
-        // Блокируем профиль на время операции.
         const playerResult = await client.query(
             `INSERT INTO players
                 (telegram_id, username, first_name)
@@ -287,7 +322,7 @@ app.post("/api/generate", async (req, res) => {
 
         const player = playerResult.rows[0];
 
-        // Проверяем повторный запрос.
+        // Повторный запрос возвращает прежний результат.
         const existingResult = await client.query(
             `SELECT id, number, rarity, condition,
                     characteristics, status, sold_price, created_at
@@ -309,12 +344,12 @@ app.post("/api/generate", async (req, res) => {
             });
         }
 
-        // Игрок сначала должен решить судьбу предыдущего номера.
+        // Нельзя создавать новый номер, пока предыдущий
+        // ожидает решения игрока.
         const pendingResult = await client.query(
             `SELECT id
              FROM numbers
-             WHERE player_id = $1
-               AND status = 'pending'
+             WHERE player_id = $1 AND status = 'pending'
              LIMIT 1`,
             [player.id]
         );
@@ -340,15 +375,12 @@ app.post("/api/generate", async (req, res) => {
             });
         }
 
-        // Результат выбирает сервер.
         const generated = generateNumber();
 
-        // Списание монет.
         const balanceResult = await client.query(
             `UPDATE players
              SET balance = balance - $1
-             WHERE id = $2
-               AND balance >= $1
+             WHERE id = $2 AND balance >= $1
              RETURNING balance`,
             [GENERATION_COST, player.id]
         );
@@ -371,7 +403,6 @@ app.post("/api/generate", async (req, res) => {
             }
         };
 
-        // Записываем номер в статусе ожидания решения.
         const numberResult = await client.query(
             `INSERT INTO numbers
                 (
@@ -396,7 +427,6 @@ app.post("/api/generate", async (req, res) => {
             ]
         );
 
-        // История списания.
         await client.query(
             `INSERT INTO transactions
                 (player_id, amount, type, description)
@@ -471,7 +501,6 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
         await client.query("BEGIN");
         transactionStarted = true;
 
-        // Блокируем игрока.
         const playerResult = await client.query(
             `SELECT id, balance, storage_slots
              FROM players
@@ -491,7 +520,6 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
 
         const player = playerResult.rows[0];
 
-        // Проверяем принадлежность номера игроку.
         const numberResult = await client.query(
             `SELECT id, number, rarity, condition,
                     characteristics, status, sold_price, created_at
@@ -512,15 +540,17 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
 
         const number = numberResult.rows[0];
 
-        // Повторное нажатие не меняет результат.
-        if (number.status === "stored") {
-            const countResult = await client.query(
-                `SELECT COUNT(*) AS used
-                 FROM numbers
-                 WHERE player_id = $1 AND status = 'stored'`,
-                [player.id]
-            );
+        const countResult = await client.query(
+            `SELECT COUNT(*) AS used
+             FROM numbers
+             WHERE player_id = $1 AND status = 'stored'`,
+            [player.id]
+        );
 
+        const storageUsed = Number(countResult.rows[0].used);
+        const storageSlots = Number(player.storage_slots);
+
+        if (number.status === "stored") {
             await client.query("COMMIT");
             transactionStarted = false;
 
@@ -528,8 +558,8 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
                 success: true,
                 duplicate: true,
                 balance: Number(player.balance),
-                storageUsed: Number(countResult.rows[0].used),
-                storageSlots: player.storage_slots,
+                storageUsed,
+                storageSlots,
                 number: formatNumber(number)
             });
         }
@@ -542,17 +572,6 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
                 error: "Этот номер уже был продан"
             });
         }
-
-        // Проверяем свободные места.
-        const countResult = await client.query(
-            `SELECT COUNT(*) AS used
-             FROM numbers
-             WHERE player_id = $1 AND status = 'stored'`,
-            [player.id]
-        );
-
-        const storageUsed = Number(countResult.rows[0].used);
-        const storageSlots = Number(player.storage_slots);
 
         if (
             storageSlots < 1 ||
@@ -578,15 +597,13 @@ app.post("/api/numbers/:id/keep", async (req, res) => {
             [numberId, player.id]
         );
 
-        const newCount = storageUsed + 1;
-
         await client.query("COMMIT");
         transactionStarted = false;
 
         res.json({
             success: true,
             balance: Number(player.balance),
-            storageUsed: newCount,
+            storageUsed: storageUsed + 1,
             storageSlots,
             number: formatNumber(updated.rows[0])
         });
@@ -643,7 +660,6 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
         await client.query("BEGIN");
         transactionStarted = true;
 
-        // Блокируем баланс игрока.
         const playerResult = await client.query(
             `SELECT id, balance
              FROM players
@@ -663,7 +679,6 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
 
         const player = playerResult.rows[0];
 
-        // Блокируем номер и проверяем владельца.
         const numberResult = await client.query(
             `SELECT id, number, rarity, condition,
                     characteristics, status, sold_price, created_at
@@ -684,7 +699,6 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
 
         const number = numberResult.rows[0];
 
-        // Защита от повторной выплаты.
         if (number.status === "sold") {
             await client.query("COMMIT");
             transactionStarted = false;
@@ -707,10 +721,8 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
             });
         }
 
-        // Определяем цену в пределах диапазона редкости.
         const salePrice = calculateSalePrice(number);
 
-        // Начисляем монеты.
         const balanceResult = await client.query(
             `UPDATE players
              SET balance = balance + $1
@@ -719,7 +731,6 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
             [salePrice, player.id]
         );
 
-        // Меняем статус номера.
         const updated = await client.query(
             `UPDATE numbers
              SET status = 'sold',
@@ -730,7 +741,6 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
             [salePrice, numberId, player.id]
         );
 
-        // Записываем продажу в историю.
         await client.query(
             `INSERT INTO transactions
                 (player_id, amount, type, description)
@@ -808,6 +818,7 @@ async function startServer() {
         console.log("Генератор номеров подключён");
         console.log("Сохранение номеров подключено");
         console.log("Продажа номеров подключена");
+        console.log("Восстановление игровых данных подключено");
 
         const PORT = process.env.PORT || 3000;
 
