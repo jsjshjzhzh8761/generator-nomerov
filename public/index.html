@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#10131c">
+    <meta name="theme-color" content="#100b20">
+
     <title>ГЕНЕРАТОР НОМЕРОВ</title>
 
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -16,42 +17,87 @@
 
         body {
             margin: 0;
-            padding: 20px;
-            background: #10131c;
-            color: white;
+            padding: 18px;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 50% 0%, #38205f 0%, transparent 42%),
+                #100b20;
+            color: #ffffff;
             font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 520px;
+            margin: 0 auto;
         }
 
         header {
             text-align: center;
-            padding: 35px 10px;
+            padding: 28px 5px;
         }
 
-        h1 {
+        header h1 {
+            margin: 0;
             font-size: 25px;
-            color: #e6bd65;
+            color: #e7c16e;
+            letter-spacing: 1px;
+            text-shadow: 0 0 18px #bd8cff55;
+        }
+
+        header p {
+            color: #aaa1c2;
+            font-size: 13px;
+        }
+
+        .status {
+            text-align: center;
+            color: #aaa1c2;
+            font-size: 13px;
+            margin: 5px 0 16px;
+            min-height: 18px;
         }
 
         .balance {
-            background: #1c2231;
+            background: linear-gradient(135deg, #26183e, #1a1530);
+            border: 1px solid #684b91;
+            border-radius: 17px;
             padding: 20px;
-            border-radius: 16px;
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 0 24px #8c4de522;
+        }
+
+        .balance-label {
+            color: #bcb2d3;
+            font-size: 12px;
+            letter-spacing: 2px;
         }
 
         .balance strong {
             display: block;
-            color: #e6bd65;
-            font-size: 27px;
-            margin-top: 10px;
+            color: #f0c86c;
+            font-size: 30px;
+            margin-top: 9px;
         }
 
         .panel {
-            background: #1c2231;
-            border-radius: 16px;
+            background: #1b1530;
+            border: 1px solid #493468;
+            border-radius: 17px;
             padding: 20px;
-            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .panel h2 {
+            margin: 0 0 10px;
+            font-size: 19px;
+            color: #e7d8ff;
+        }
+
+        .description {
+            color: #a99fbe;
+            font-size: 13px;
+            line-height: 1.5;
         }
 
         button {
@@ -59,58 +105,330 @@
             padding: 16px;
             border: none;
             border-radius: 12px;
-            background: #d7ad55;
-            color: #171717;
+            background: linear-gradient(135deg, #bd8aff, #8751d4);
+            color: #ffffff;
             font-size: 16px;
             font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 20px #9353d644;
+            transition: transform 0.15s, opacity 0.15s;
         }
 
-        #player-status {
-            color: #aeb8ca;
-            font-size: 14px;
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .cost {
             text-align: center;
-            margin: 0 0 18px;
+            color: #e7c16e;
+            font-size: 12px;
+            margin-top: 12px;
+        }
+
+        .result {
+            display: none;
+            animation: appear 0.35s ease;
+        }
+
+        .result.visible {
+            display: block;
+        }
+
+        @keyframes appear {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .rarity {
+            display: inline-block;
+            padding: 7px 13px;
+            margin-bottom: 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            background: #41354f;
+            color: white;
+        }
+
+        .rarity.uncommon {
+            background: #176f43;
+        }
+
+        .rarity.beautiful {
+            background: #205a9b;
+        }
+
+        .rarity.rare {
+            background: #7136b9;
+        }
+
+        .rarity.epic {
+            background: #a44aaf;
+        }
+
+        .rarity.legendary {
+            background: #a87920;
+            color: #fff3bd;
+            box-shadow: 0 0 20px #e6b94b66;
+        }
+
+        .plate {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, #ffffff, #e6e6e6);
+            color: #111111;
+            border: 4px solid #b8b8b8;
+            border-radius: 8px;
+            min-height: 85px;
+            padding: 12px 8px;
+            margin: 5px 0 18px;
+            box-shadow: 0 5px 18px #00000066;
+            font-size: clamp(24px, 7vw, 36px);
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-shadow: 0 1px 1px #999;
+        }
+
+        .plate-label {
+            position: absolute;
+            right: 5px;
+            bottom: 4px;
+            font-size: 9px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .stat {
+            background: #261e3b;
+            border-radius: 11px;
+            padding: 13px;
+        }
+
+        .stat span {
+            display: block;
+            font-size: 11px;
+            color: #a99fbe;
+            margin-bottom: 7px;
+        }
+
+        .stat strong {
+            font-size: 15px;
+            color: #eee5ff;
+        }
+
+        .price {
+            margin-top: 16px;
+            padding: 15px;
+            border-radius: 11px;
+            background: #302541;
+            text-align: center;
+        }
+
+        .price span {
+            color: #b9accd;
+            font-size: 12px;
+        }
+
+        .price strong {
+            display: block;
+            color: #f0c86c;
+            font-size: 20px;
+            margin-top: 7px;
+        }
+
+        .note {
+            color: #9388a9;
+            font-size: 11px;
+            line-height: 1.5;
+            margin-top: 14px;
+        }
+
+        footer {
+            text-align: center;
+            color: #766b8e;
+            font-size: 11px;
+            padding: 15px 0;
         }
     </style>
 </head>
 
 <body>
 
-<header>
-    <h1>ГЕНЕРАТОР НОМЕРОВ</h1>
-    <p>Добро пожаловать в игру!</p>
-</header>
+<div class="container">
 
-<p id="player-status">Подключение к Telegram...</p>
+    <header>
+        <h1>ГЕНЕРАТОР НОМЕРОВ</h1>
+        <p>Собирай редкие номера и создавай свою коллекцию</p>
+    </header>
 
-<div class="balance">
-    ТВОЙ БАЛАНС
-    <strong id="balance">Загрузка...</strong>
-</div>
+    <div id="player-status" class="status">
+        Подключение к Telegram...
+    </div>
 
-<div class="panel">
-    <h2>Генератор</h2>
-    <p>Скоро здесь появится генерация номеров.</p>
-    <button id="generate">ГЕНЕРИРОВАТЬ</button>
+    <div class="balance">
+        <div class="balance-label">ТВОЙ БАЛАНС</div>
+        <strong id="balance">Загрузка...</strong>
+    </div>
+
+    <section class="panel">
+        <h2>Генератор</h2>
+
+        <p class="description">
+            Попытайся получить красивый, редкий или легендарный номер!
+            Каждый результат определяется сервером.
+        </p>
+
+        <button id="generate" disabled>
+            ГЕНЕРИРОВАТЬ
+        </button>
+
+        <div class="cost">
+            Стоимость одной генерации: 10 000 🪙
+        </div>
+    </section>
+
+    <section id="result" class="panel result">
+
+        <h2>ТВОЙ РЕЗУЛЬТАТ</h2>
+
+        <div id="rarity" class="rarity">
+            Обычный
+        </div>
+
+        <div id="number" class="plate">
+            А000АА
+            <span class="plate-label">RUS</span>
+        </div>
+
+        <div class="stats">
+
+            <div class="stat">
+                <span>Чистота</span>
+                <strong id="cleanliness">—</strong>
+            </div>
+
+            <div class="stat">
+                <span>Износ</span>
+                <strong id="wear">—</strong>
+            </div>
+
+            <div class="stat">
+                <span>Возраст</span>
+                <strong id="age">—</strong>
+            </div>
+
+            <div class="stat">
+                <span>Сохранность</span>
+                <strong id="preservation">—</strong>
+            </div>
+
+        </div>
+
+        <div class="price">
+            <span>Базовый диапазон продажи</span>
+            <strong id="price">—</strong>
+        </div>
+
+        <p id="result-note" class="note">
+            Номер создан сервером. Возможность сохранить или продать
+            его подключим следующим этапом.
+        </p>
+
+    </section>
+
+    <footer>
+        ГЕНЕРАТОР НОМЕРОВ · Telegram Mini App
+    </footer>
+
 </div>
 
 <script>
-    const tg = window.Telegram.WebApp;
+    const tg = window.Telegram?.WebApp || null;
 
-    tg.ready();
-    tg.expand();
+    if (tg) {
+        tg.ready();
+        tg.expand();
+    }
+
+    const statusElement = document.getElementById("player-status");
+    const balanceElement = document.getElementById("balance");
+    const generateButton = document.getElementById("generate");
+
+    const resultElement = document.getElementById("result");
+
+    let currentPlayer = null;
+    let isGenerating = false;
+
+    // Сохраняем ID запроса при сетевой ошибке.
+    // Повторная попытка использует тот же ID.
+    let pendingRequestId = null;
+
+    function formatCoins(value) {
+        return Number(value).toLocaleString("ru-RU") + " 🪙";
+    }
+
+    function createRequestId() {
+        if (window.crypto?.randomUUID) {
+            return window.crypto.randomUUID();
+        }
+
+        if (!window.crypto?.getRandomValues) {
+            throw new Error("Браузер не поддерживает безопасную генерацию ID");
+        }
+
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+        const hex = Array.from(bytes, byte =>
+            byte.toString(16).padStart(2, "0")
+        );
+
+        return [
+            hex.slice(0, 4).join(""),
+            hex.slice(4, 6).join(""),
+            hex.slice(6, 8).join(""),
+            hex.slice(8, 10).join(""),
+            hex.slice(10, 16).join("")
+        ].join("-");
+    }
+
+    function setBalance(value) {
+        currentPlayer.balance = Number(value);
+        balanceElement.textContent = formatCoins(value);
+    }
 
     async function loadPlayer() {
-        const status = document.getElementById("player-status");
-        const balance = document.getElementById("balance");
-
-        if (!tg.initData) {
-            status.textContent = "Открой игру через Telegram";
-            balance.textContent = "—";
+        if (!tg || !tg.initData) {
+            statusElement.textContent = "Открой игру через Telegram";
+            balanceElement.textContent = "—";
             return;
         }
 
-        status.textContent = "Загрузка профиля...";
+        statusElement.textContent = "Загрузка профиля...";
 
         try {
             const response = await fetch("/api/auth", {
@@ -131,23 +449,152 @@
                 );
             }
 
-            balance.textContent =
-                Number(data.player.balance).toLocaleString("ru-RU") + " 🪙";
+            currentPlayer = data.player;
 
-            status.textContent =
+            setBalance(data.player.balance);
+
+            statusElement.textContent =
                 "Игрок: " + (data.player.first_name || "Игрок");
 
-        } catch (error) {
-            console.error("Ошибка:", error);
+            generateButton.disabled = false;
 
-            status.textContent = error.message;
-            balance.textContent = "—";
+        } catch (error) {
+            console.error("Ошибка авторизации:", error);
+
+            statusElement.textContent = error.message;
+            balanceElement.textContent = "—";
         }
     }
 
-    document.getElementById("generate").addEventListener("click", () => {
-        tg.showAlert("Генератор скоро будет доступен!");
-    });
+    function displayNumber(item) {
+        const rarityElement = document.getElementById("rarity");
+
+        const rarityClasses = {
+            common: "common",
+            uncommon: "uncommon",
+            beautiful: "beautiful",
+            rare: "rare",
+            epic: "epic",
+            legendary: "legendary"
+        };
+
+        rarityElement.textContent = item.rarityName;
+
+        rarityElement.className =
+            "rarity " + (rarityClasses[item.rarity] || "common");
+
+        document.getElementById("number").firstChild.textContent =
+            item.number;
+
+        const characteristics = item.characteristics;
+
+        document.getElementById("cleanliness").textContent =
+            characteristics.cleanliness + "%";
+
+        document.getElementById("wear").textContent =
+            characteristics.wear + "%";
+
+        document.getElementById("age").textContent =
+            characteristics.age + " лет";
+
+        document.getElementById("preservation").textContent =
+            characteristics.preservation + "%";
+
+        const price = item.baseSellPrice;
+
+        document.getElementById("price").textContent =
+            Number(price.min).toLocaleString("ru-RU") +
+            " – " +
+            Number(price.max).toLocaleString("ru-RU") +
+            " 🪙";
+
+        document.getElementById("result-note").textContent =
+            "ID номера: " + item.id +
+            ". Это базовый диапазон цены, без учёта всех дополнительных свойств.";
+
+        resultElement.classList.add("visible");
+    }
+
+    async function generate() {
+        if (!currentPlayer || !tg?.initData || isGenerating) {
+            return;
+        }
+
+        if (Number(currentPlayer.balance) < 10000) {
+            statusElement.textContent =
+                "Недостаточно монет для генерации.";
+
+            return;
+        }
+
+        isGenerating = true;
+        generateButton.disabled = true;
+        generateButton.textContent = "ГЕНЕРАЦИЯ...";
+
+        statusElement.textContent = "Создаём твой номер...";
+
+        try {
+            if (!pendingRequestId) {
+                pendingRequestId = createRequestId();
+            }
+
+            const response = await fetch("/api/generate", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    initData: tg.initData,
+                    requestId: pendingRequestId
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                if (typeof data.balance === "number") {
+                    setBalance(data.balance);
+                }
+
+                if (response.status < 500) {
+                    pendingRequestId = null;
+                }
+
+                throw new Error(
+                    data.error || "Не удалось выполнить генерацию"
+                );
+            }
+
+            pendingRequestId = null;
+
+            setBalance(data.balance);
+            displayNumber(data.number);
+
+            statusElement.textContent = data.duplicate
+                ? "Результат предыдущего запроса восстановлен."
+                : "Новый номер успешно создан!";
+
+            if (tg.HapticFeedback) {
+                tg.HapticFeedback.notificationOccurred("success");
+            }
+
+        } catch (error) {
+            console.error("Ошибка генерации:", error);
+
+            statusElement.textContent = error.message;
+
+            if (tg?.showAlert) {
+                tg.showAlert(error.message);
+            }
+
+        } finally {
+            isGenerating = false;
+            generateButton.disabled = !currentPlayer;
+            generateButton.textContent = "ГЕНЕРИРОВАТЬ";
+        }
+    }
+
+    generateButton.addEventListener("click", generate);
 
     loadPlayer();
 </script>
