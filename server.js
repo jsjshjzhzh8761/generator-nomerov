@@ -23,6 +23,7 @@ const pool = new Pool({
 });
 
 const STORAGE_MAX_SLOTS = 5;
+const DAILY_LOGIN_REWARD = 5000;
 
 const STORAGE_PRICES = {
     2: 25000,
@@ -179,6 +180,28 @@ async function getDailyTasks(client, playerId) {
             claimed: Boolean(row?.claimed_at)
         };
     });
+}
+
+// ========================================
+// ЕЖЕДНЕВНЫЙ БОНУС ЗА ВХОД
+// ========================================
+
+async function getDailyLoginReward(client, playerId) {
+    const result = await client.query(
+        `SELECT id
+         FROM daily_login_rewards
+         WHERE player_id = $1
+           AND reward_date = CURRENT_DATE`,
+        [playerId]
+    );
+
+    const claimed = result.rows.length > 0;
+
+    return {
+        reward: DAILY_LOGIN_REWARD,
+        claimed,
+        available: !claimed
+    };
 }
 
 // ========================================
@@ -484,6 +507,7 @@ app.post("/api/auth", async (req, res) => {
             );
 
             const dailyTasks = await getDailyTasks(client, player.id);
+            const dailyLoginReward = await getDailyLoginReward(client, player.id);
 
             return {
                 player: {
@@ -500,13 +524,79 @@ app.post("/api/auth", async (req, res) => {
                 storageUsed: storedResult.rows.length,
                 storageSlots: Number(player.storage_slots),
                 upgrades: getUpgradeState(player),
-                dailyTasks
+                dailyTasks,
+                dailyLoginReward
             };
         });
 
         res.json({ success: true, ...data });
     } catch (error) {
         return sendError(res, error, "Ошибка загрузки профиля");
+    }
+});
+
+// ========================================
+// ПОЛУЧЕНИЕ ЕЖЕДНЕВНОГО БОНУСА
+// ========================================
+
+app.post("/api/daily-reward/claim", async (req, res) => {
+    try {
+        const user = requireTelegramUser(req);
+
+        const result = await withTransaction(async client => {
+            const player = await getPlayerForUpdate(client, user);
+
+            const claimResult = await client.query(
+                `INSERT INTO daily_login_rewards
+                    (player_id, reward_date, amount)
+                 VALUES ($1, CURRENT_DATE, $2)
+                 ON CONFLICT (player_id, reward_date)
+                 DO NOTHING
+                 RETURNING id`,
+                [player.id, DAILY_LOGIN_REWARD]
+            );
+
+            if (!claimResult.rows.length) {
+                return {
+                    duplicate: true,
+                    reward: DAILY_LOGIN_REWARD,
+                    balance: Number(player.balance),
+                    available: false,
+                    claimed: true
+                };
+            }
+
+            const updated = await client.query(
+                `UPDATE players
+                 SET balance = balance + $1
+                 WHERE id = $2
+                 RETURNING balance`,
+                [DAILY_LOGIN_REWARD, player.id]
+            );
+
+            await client.query(
+                `INSERT INTO transactions
+                    (player_id, amount, type, description)
+                 VALUES ($1, $2, 'daily_login_reward', $3)`,
+                [
+                    player.id,
+                    DAILY_LOGIN_REWARD,
+                    "Ежедневный бонус за вход"
+                ]
+            );
+
+            return {
+                duplicate: false,
+                reward: DAILY_LOGIN_REWARD,
+                balance: Number(updated.rows[0].balance),
+                available: false,
+                claimed: true
+            };
+        });
+
+        res.json({ success: true, ...result });
+    } catch (error) {
+        return sendError(res, error, "Не удалось получить ежедневный бонус");
     }
 });
 
@@ -1104,11 +1194,16 @@ app.post("/api/upgrades/purchase", async (req, res) => {
                 [player.id, requestId, branch, nextLevel, bonus, price]
             );
 
+            // Исправленный порядок аргументов:
             await client.query(
                 `INSERT INTO transactions
                     (player_id, amount, type, description)
                  VALUES ($1, $2, 'upgrade_purchase', $3)`,
-                [-price, player.id, `Прокачка "${config.name}", уровень ${nextLevel}`]
+                [
+                    player.id,
+                    -price,
+                    `Прокачка "${config.name}", уровень ${nextLevel}`
+                ]
             );
 
             const updatedPlayer = {
@@ -1157,6 +1252,18 @@ async function startServer() {
 
         await pool.query(schema);
 
+        // Таблица ежедневных бонусов.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS daily_login_rewards (
+                id BIGSERIAL PRIMARY KEY,
+                player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+                reward_date DATE NOT NULL DEFAULT CURRENT_DATE,
+                amount INTEGER NOT NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                UNIQUE (player_id, reward_date)
+            )
+        `);
+
         console.log("PostgreSQL подключена");
         console.log("Таблицы базы данных проверены");
         console.log("Telegram авторизация подготовлена");
@@ -1166,6 +1273,7 @@ async function startServer() {
         console.log("Покупка мест хранилища подключена");
         console.log("Система прокачки подключена");
         console.log("Ежедневные задания подключены");
+        console.log("Ежедневный бонус подключён");
 
         const PORT = process.env.PORT || 3000;
 
