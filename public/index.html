@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -66,6 +65,21 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .slot-card button.opened{background:#245c43;color:#b7f5d1}
 .shop-note{color:#a99fbe;font-size:11px;line-height:1.5}
 footer{text-align:center;padding:15px 0;color:#766b8e;font-size:11px}
+
+.upgrade-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.upgrade-card{padding:15px;border:1px solid #594078;border-radius:14px;background:linear-gradient(145deg,#2b2042,#1e1731)}
+.upgrade-icon{font-size:25px;margin-bottom:8px}
+.upgrade-card h3{margin:0 0 7px;color:#eadcff;font-size:15px}
+.upgrade-card p{min-height:48px;margin:0;color:#a99fbe;font-size:11px;line-height:1.5}
+.upgrade-level{margin:13px 0 8px;color:#f0c86c;font-size:12px;font-weight:bold}
+.upgrade-track{height:7px;overflow:hidden;border-radius:10px;background:#443454}
+.upgrade-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#8751d4,#d1a1ff);transition:width .25s}
+.upgrade-bonus{margin-top:11px;color:#d9c8f2;font-size:11px;line-height:1.6}
+.upgrade-price{margin:12px 0;color:#f0c86c;font-size:12px;font-weight:bold}
+.upgrade-card button{padding:11px 8px;font-size:11px}
+.upgrade-card button.opened{background:#245c43;color:#b7f5d1}
+.upgrade-note{margin-top:13px;color:#a99fbe;font-size:11px;line-height:1.55}
+@media(max-width:390px){.upgrade-grid{grid-template-columns:1fr}.upgrade-card p{min-height:0}}
 </style>
 </head>
 
@@ -144,9 +158,17 @@ footer{text-align:center;padding:15px 0;color:#766b8e;font-size:11px}
 <p class="shop-note">Каждое место покупается один раз и остаётся открытым навсегда. Новые места открываются последовательно.</p>
 </section>
 
+<section class="panel">
+<h2>Прокачка</h2>
+<p class="description">Улучшай возможности генератора, открывая новые уровни.</p>
+<div id="upgrade-shop" class="upgrade-grid">
+<div class="empty">Загрузка прокачки...</div>
+</div>
+<p class="upgrade-note">Покупка каждого уровня постоянная. Уровни открываются по порядку. Влияние улучшения удачи на вероятности будет подключено после утверждения формулы шансов.</p>
+</section>
+
 <footer>ГЕНЕРАТОР НОМЕРОВ · Telegram Mini App</footer>
 </div>
-
 <script>
 const tg = window.Telegram?.WebApp || null;
 if (tg) {
@@ -182,7 +204,9 @@ const state = {
     storageSlots: 1,
     busy: false,
     requestId: null,
-    purchaseRequestId: null
+    purchaseRequestId: null,
+    upgrades: null,
+    upgradeRequestIds: {speed: null, luck: null}
 };
 
 function formatCoins(value) {
@@ -256,6 +280,7 @@ function updateInterface() {
     $("sell").disabled = state.busy || !pending;
 
     renderStorageShop();
+    renderUpgradeShop();
 }
 
 function displayNumber(item, options = {}) {
@@ -437,9 +462,7 @@ async function purchaseStorage() {
 
     state.busy = true;
     updateInterface();
-    setStatus("Покупаем место хранилища...");
-
-    try {
+    setStatus("Покупаем место хранилища...");    try {
         if (!state.purchaseRequestId) {
             state.purchaseRequestId = createRequestId();
         }
@@ -478,6 +501,164 @@ async function purchaseStorage() {
     }
 }
 
+
+const UPGRADE_CONFIG = {
+    speed: {
+        name: "Скорость вращения",
+        icon: "⚡",
+        description: "Ускоряет вращение во время анимации генерации.",
+        bonuses: [2, 3, 4, 5, 6],
+        prices: [35000, 75000, 150000, 300000, 550000]
+    },
+    luck: {
+        name: "Шанс хорошего номера",
+        icon: "🍀",
+        description: "Улучшение удачи. Влияние на вероятности подключим после утверждения формулы.",
+        bonuses: [5, 10, 15, 20, 25],
+        prices: [50000, 110000, 230000, 450000, 850000]
+    }
+};
+
+function getUpgradeLevel(branch) {
+    const all = state.upgrades || {};
+    const item = all[branch] || {};
+    const snake = branch === "speed" ? "speed_level" : "luck_level";
+    const camel = branch + "Level";
+    const value = item.level ?? item.currentLevel ?? all[camel] ?? all[snake] ?? 0;
+    return Math.max(0, Math.min(5, Number(value) || 0));
+}
+
+function renderUpgradeShop() {
+    const shop = $("upgrade-shop");
+    if (!shop) return;
+    shop.replaceChildren();
+
+    for (const branch of ["speed", "luck"]) {
+        const config = UPGRADE_CONFIG[branch];
+        const level = getUpgradeLevel(branch);
+        const nextIndex = level;
+        const maxed = level >= 5;
+
+        const card = document.createElement("div");
+        card.className = "upgrade-card";
+
+        const icon = document.createElement("div");
+        icon.className = "upgrade-icon";
+        icon.textContent = config.icon;
+
+        const title = document.createElement("h3");
+        title.textContent = config.name;
+
+        const description = document.createElement("p");
+        description.textContent = config.description;
+
+        const levelText = document.createElement("div");
+        levelText.className = "upgrade-level";
+        levelText.textContent = "Уровень " + level + " / 5";
+
+        const track = document.createElement("div");
+        track.className = "upgrade-track";
+        const fill = document.createElement("div");
+        fill.className = "upgrade-fill";
+        fill.style.width = (level / 5 * 100) + "%";
+        track.appendChild(fill);
+
+        const bonus = document.createElement("div");
+        bonus.className = "upgrade-bonus";
+        const currentBonus = level > 0 ? config.bonuses.slice(0, level).reduce((sum, value) => sum + value, 0) : 0;
+        const nextBonus = maxed ? null : config.bonuses[nextIndex];
+        if (branch === "speed") {
+            bonus.textContent = "Текущий бонус: +" + currentBonus + "%" +
+                (maxed ? " · Максимум достигнут" : " · Следующий уровень: +" + nextBonus + "%");
+        } else {
+            bonus.textContent = "Текущий уровень бонуса: +" + (level > 0 ? config.bonuses[level - 1] : 0) + "%" +
+                (maxed ? " · Максимум достигнут" : " · Следующий уровень: +" + nextBonus + "%");
+        }
+
+        const price = document.createElement("div");
+        price.className = "upgrade-price";
+        price.textContent = maxed ? "Все уровни куплены" : "Цена: " + formatCoins(config.prices[nextIndex]);
+
+        const button = document.createElement("button");
+        if (maxed) {
+            button.textContent = "МАКСИМУМ";
+            button.className = "opened";
+            button.disabled = true;
+        } else {
+            button.className = "primary";
+            button.textContent = "УЛУЧШИТЬ";
+            button.disabled = !state.player || state.busy ||
+                Number(state.player.balance) < config.prices[nextIndex];
+            button.addEventListener("click", () => purchaseUpgrade(branch));
+        }
+
+        card.append(icon, title, description, levelText, track, bonus, price, button);
+        shop.appendChild(card);
+    }
+}
+
+async function purchaseUpgrade(branch) {
+    if (!state.player || state.busy || !tg?.initData) return;
+
+    const config = UPGRADE_CONFIG[branch];
+    const level = getUpgradeLevel(branch);
+    if (!config || level >= 5) return;
+
+    const price = config.prices[level];
+    if (Number(state.player.balance) < price) {
+        setStatus("Недостаточно монет для покупки улучшения.");
+        return;
+    }
+
+    const confirmed = await confirmAction(
+        "Купить улучшение «" + config.name + "», уровень " + (level + 1) +
+        ", за " + formatCoins(price) + "?"
+    );
+    if (!confirmed) return;
+
+    state.busy = true;
+    updateInterface();
+    setStatus("Покупаем улучшение...");
+
+    try {
+        if (!state.upgradeRequestIds[branch]) {
+            state.upgradeRequestIds[branch] = createRequestId();
+        }
+
+        const data = await apiRequest("/api/upgrades/purchase", {
+            initData: tg.initData,
+            branch,
+            requestId: state.upgradeRequestIds[branch]
+        });
+
+        state.upgradeRequestIds[branch] = null;
+        if (typeof data.balance === "number") setBalance(data.balance);
+        if (data.upgrades) state.upgrades = data.upgrades;
+        else {
+            state.upgrades = state.upgrades || {};
+            state.upgrades[branch] = {
+                ...(state.upgrades[branch] || {}),
+                level: Number(data.level || level + 1)
+            };
+        }
+
+        setStatus("Улучшение «" + config.name + "» повышено до уровня " + getUpgradeLevel(branch) + "!");
+        tg?.HapticFeedback?.notificationOccurred("success");
+        tg?.showAlert?.("Улучшение куплено!\n" + config.name + ": уровень " + getUpgradeLevel(branch) + " из 5.");
+    } catch (error) {
+        if (error.status && error.status < 500) {
+            state.upgradeRequestIds[branch] = null;
+        }
+        if (typeof error.data?.balance === "number") setBalance(error.data.balance);
+        if (error.data?.upgrades) state.upgrades = error.data.upgrades;
+        setStatus(error.message);
+        tg?.showAlert?.(error.message);
+    } finally {
+        state.busy = false;
+        updateInterface();
+    }
+}
+
 async function loadPlayer() {
     if (!tg?.initData) {
         setStatus("Открой игру через Telegram");
@@ -497,6 +678,7 @@ async function loadPlayer() {
         state.pendingNumber = data.pendingNumber || null;
         state.storedNumbers = data.storedNumbers || [];
         state.storageSlots = Number(data.storageSlots || data.player.storage_slots || 1);
+        state.upgrades = data.upgrades || null;
 
         setBalance(data.player.balance);
         setStatus("Игрок: " + (data.player.first_name || "Игрок"));
@@ -519,9 +701,7 @@ async function loadPlayer() {
         $("balance").textContent = "—";
         console.error(error);
     }
-}
-
-async function generate() {
+}async function generate() {
     if (!state.player || !tg?.initData || state.busy || state.pendingNumber) return;
 
     if (Number(state.player.balance) < GENERATION_COST) {
