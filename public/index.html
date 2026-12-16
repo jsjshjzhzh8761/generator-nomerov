@@ -184,6 +184,49 @@ header{
 .stored-details{margin-top:9px;color:var(--muted);font-size:11px;line-height:1.7}
 .stored-price,.slot-price{margin-top:8px;color:var(--gold);font-size:12px}
 .sell-stored{width:100%;margin-top:12px;background:#9b492d;color:white}
+
+/* УХОД ЗА НОМЕРАМИ */
+.care-panel{
+ margin-top:12px;padding:13px;
+ border:1px solid #624681;border-radius:12px;
+ background:linear-gradient(145deg,#241a38,#191326)
+}
+.care-title{
+ margin-bottom:10px;color:var(--gold);
+ font-size:12px;font-weight:bold;letter-spacing:1px
+}
+.care-group{margin-top:12px}
+.care-group-title{
+ margin-bottom:7px;color:#d8c8ed;
+ font-size:11px;font-weight:bold
+}
+.care-buttons{
+ display:grid;grid-template-columns:repeat(3,1fr);gap:7px
+}
+.care-buttons button{
+ min-width:0;padding:10px 4px;
+ color:#eadcff;background:#382852;
+ border:1px solid #65488b;border-radius:9px;
+ font-size:10px;font-weight:bold
+}
+.care-buttons button:hover{background:#543777}
+.care-buttons button:disabled{opacity:.45;cursor:not-allowed}
+.care-full{
+ width:100%;margin-top:12px;padding:12px;
+ color:#21152c;background:linear-gradient(135deg,#f0cb72,#bd832e);
+ border:0;border-radius:9px;font-size:11px;font-weight:bold
+}
+.care-result{
+ margin-top:10px;padding:10px;border-radius:9px;
+ background:#302541;color:#e8dafa;
+ font-size:11px;line-height:1.6
+}
+.condition-label{
+ display:inline-block;margin-top:7px;padding:5px 9px;
+ border-radius:7px;background:#382852;color:#edc875;
+ font-size:10px;font-weight:bold
+}
+
 .empty,.loading{text-align:center;padding:20px 5px;color:#9688a9;font-size:13px}
 .slot-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .slot-title{font-size:14px;font-weight:bold}
@@ -412,10 +455,35 @@ const $=id=>document.getElementById(id);
 const MAX_STORAGE=5,GENERATION_COST=10000;
 const STORAGE_PRICES={2:25000,3:100000,4:350000,5:1000000};
 const RARITY_CLASSES={common:"common",uncommon:"uncommon",beautiful:"beautiful",rare:"rare",epic:"epic",legendary:"legendary"};
+
+const CARE_CONFIG={
+ cleaning:{
+  title:"Чистка",
+  levels:[
+   {level:1,price:2000,label:"Лёгкая"},
+   {level:2,price:5000,label:"Глубокая"},
+   {level:3,price:10000,label:"Профессиональная"}
+  ]
+ },
+ restoration:{
+  title:"Восстановление",
+  levels:[
+   {level:1,price:5000,label:"Лёгкое"},
+   {level:2,price:12000,label:"Среднее"},
+   {level:3,price:25000,label:"Полное"}
+  ]
+ },
+ full:{
+  title:"Полный уход",
+  price:35000
+ }
+};
+
 const state={
  player:null,pendingNumber:null,storedNumbers:[],storageSlots:1,busy:false,
  requestId:null,purchaseRequestId:null,upgrades:null,
- upgradeRequestIds:{speed:null,luck:null},dailyTasks:[],dailyLoginReward:null
+ upgradeRequestIds:{speed:null,luck:null},dailyTasks:[],dailyLoginReward:null,
+ careRequestIds:{}
 };
 
 function formatCoins(v){return Number(v).toLocaleString("ru-RU")+" 🪙"}
@@ -432,9 +500,16 @@ function createRequestId(){
  });
 }
 async function apiRequest(url,body){
- const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const response=await fetch(url,{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(body)
+ });
  const data=await response.json();
- if(!response.ok){const e=new Error(data.error||"Произошла ошибка");e.status=response.status;e.data=data;throw e}
+ if(!response.ok){
+  const e=new Error(data.error||"Произошла ошибка");
+  e.status=response.status;e.data=data;throw e
+ }
  return data;
 }
 function confirmAction(message){
@@ -639,6 +714,157 @@ async function claimDailyTask(taskCode){
  }finally{state.busy=false;updateInterface()}
 }
 
+/* УХОД ЗА НОМЕРАМИ */
+function renderCarePanel(item){
+ const panel=document.createElement("div");
+ panel.className="care-panel";
+
+ const title=document.createElement("div");
+ title.className="care-title";
+ title.textContent="🛠 УХОД ЗА НОМЕРОМ";
+
+ const description=document.createElement("div");
+ description.className="stored-details";
+ description.textContent="Поддерживай номер в хорошем состоянии. Результат процедуры определяется случайно.";
+
+ panel.append(title,description);
+
+ const cleaning=document.createElement("div");
+ cleaning.className="care-group";
+
+ const cleaningTitle=document.createElement("div");
+ cleaningTitle.className="care-group-title";
+ cleaningTitle.textContent="🧽 ЧИСТКА";
+
+ const cleaningButtons=document.createElement("div");
+ cleaningButtons.className="care-buttons";
+
+ for(const option of CARE_CONFIG.cleaning.levels){
+  const button=document.createElement("button");
+  button.textContent=option.label+"\n"+formatCoins(option.price);
+  button.disabled=state.busy;
+  button.addEventListener("click",()=>performCare(item.id,"cleaning",option.level,option.price));
+  cleaningButtons.appendChild(button);
+ }
+ cleaning.append(cleaningTitle,cleaningButtons);
+
+ const restoration=document.createElement("div");
+ restoration.className="care-group";
+
+ const restorationTitle=document.createElement("div");
+ restorationTitle.className="care-group-title";
+ restorationTitle.textContent="🔧 ВОССТАНОВЛЕНИЕ";
+
+ const restorationButtons=document.createElement("div");
+ restorationButtons.className="care-buttons";
+
+ for(const option of CARE_CONFIG.restoration.levels){
+  const button=document.createElement("button");
+  button.textContent=option.label+"\n"+formatCoins(option.price);
+  button.disabled=state.busy;
+  button.addEventListener("click",()=>performCare(item.id,"restoration",option.level,option.price));
+  restorationButtons.appendChild(button);
+ }
+ restoration.append(restorationTitle,restorationButtons);
+
+ const fullButton=document.createElement("button");
+ fullButton.className="care-full";
+ fullButton.textContent="✨ ПОЛНЫЙ УХОД · "+formatCoins(CARE_CONFIG.full.price);
+ fullButton.disabled=state.busy;
+ fullButton.addEventListener("click",()=>performCare(item.id,"full",1,CARE_CONFIG.full.price));
+
+ panel.append(cleaning,restoration,fullButton);
+ return panel;
+}
+
+async function performCare(numberId,type,level,price){
+ if(!state.player||state.busy||!tg?.initData)return;
+
+ const item=state.storedNumbers.find(n=>n.id===numberId);
+ if(!item)return;
+
+ if(Number(state.player.balance)<price){
+  setStatus("Недостаточно монет для этой процедуры.");
+  tg?.showAlert?.("Недостаточно монет!\nНе хватает: "+formatCoins(price-Number(state.player.balance)));
+  return;
+ }
+
+ const procedureName=type==="cleaning"?"чистку":
+  type==="restoration"?"восстановление":"полный уход";
+
+ if(!await confirmAction(
+  "Выполнить процедуру «"+procedureName+"» для номера "+item.number+
+  " за "+formatCoins(price)+"?"
+ ))return;
+
+ state.busy=true;
+ updateInterface();
+ setStatus("Выполняем уход за номером "+item.number+"...");
+
+ try{
+  if(!state.careRequestIds[numberId]){
+   state.careRequestIds[numberId]=createRequestId();
+  }
+
+  const data=await apiRequest(
+   "/api/numbers/"+encodeURIComponent(numberId)+"/care",
+   {
+    initData:tg.initData,
+    type,
+    level,
+    requestId:state.careRequestIds[numberId]
+   }
+  );
+
+  state.careRequestIds[numberId]=null;
+
+  if(typeof data.balance==="number")setBalance(data.balance);
+
+  const updatedNumber=data.number||data.updatedNumber;
+  if(updatedNumber){
+   state.storedNumbers=state.storedNumbers.map(n=>
+    n.id===numberId?updatedNumber:n
+   );
+  }
+
+  renderStorage();
+
+  const result=data.outcome||data.result||{};
+  const resultName=typeof result==="string"
+   ?result
+   :(result.name||result.title||result.label||"Процедура завершена");
+
+  const resultDescription=
+   result.description||result.message||data.message||"Характеристики номера обновлены.";
+
+  setStatus("Уход за номером "+item.number+" завершён!");
+
+  tg?.HapticFeedback?.notificationOccurred("success");
+
+  tg?.showAlert?.(
+   "УХОД ЗАВЕРШЁН\n\n"+
+   "Номер: "+item.number+"\n"+
+   "Процедура: "+procedureName+"\n"+
+   "Результат: "+resultName+"\n\n"+
+   resultDescription+
+   (updatedNumber?.condition?"\n\nСостояние: "+updatedNumber.condition:"")+
+   "\n\nПотрачено: "+formatCoins(price)
+  );
+
+ }catch(error){
+  if(error.status&&error.status<500){
+   state.careRequestIds[numberId]=null;
+  }
+  if(typeof error.data?.balance==="number")setBalance(error.data.balance);
+  setStatus(error.message);
+  tg?.showAlert?.(error.message);
+ }finally{
+  state.busy=false;
+  updateInterface();
+  renderStorage();
+ }
+}
+
 /* ХРАНИЛИЩЕ */
 function renderStorage(){
  const used=state.storedNumbers.length;
@@ -647,24 +873,68 @@ function renderStorage(){
  $("storage-progress").style.width=Math.min(100,used/MAX_STORAGE*100)+"%";
  $("storage-opened").textContent="Открыто мест: "+state.storageSlots+" из "+MAX_STORAGE;
  const list=$("storage-list");list.replaceChildren();
- if(!used){const e=document.createElement("div");e.className="empty";e.textContent="Пока в хранилище нет номеров.";list.appendChild(e);return}
+
+ if(!used){
+  const e=document.createElement("div");
+  e.className="empty";
+  e.textContent="Пока в хранилище нет номеров.";
+  list.appendChild(e);
+  return;
+ }
+
  for(const item of state.storedNumbers){
-  const card=document.createElement("div");card.className="stored-card";
-  const top=document.createElement("div");top.className="stored-top";
-  const number=document.createElement("strong");number.className="stored-number";number.textContent=item.number;
-  const rarity=document.createElement("span");rarity.className="stored-rarity";rarity.textContent=item.rarityName;
+  const card=document.createElement("div");
+  card.className="stored-card";
+
+  const top=document.createElement("div");
+  top.className="stored-top";
+
+  const number=document.createElement("strong");
+  number.className="stored-number";
+  number.textContent=item.number;
+
+  const rarity=document.createElement("span");
+  rarity.className="stored-rarity";
+  rarity.textContent=item.rarityName;
+
   top.append(number,rarity);
+
   const c=item.characteristics||{};
-  const details=document.createElement("div");details.className="stored-details";
-  details.textContent="ID: "+item.id+" · Чистота: "+c.cleanliness+"% · Износ: "+c.wear+"% · Возраст: "+c.age+" лет · Сохранность: "+c.preservation+"%";
+  const details=document.createElement("div");
+  details.className="stored-details";
+  details.textContent=
+   "ID: "+item.id+
+   " · Чистота: "+(c.cleanliness??"—")+"%"+
+   " · Износ: "+(c.wear??"—")+"%"+
+   " · Возраст: "+(c.age??"—")+" лет"+
+   " · Сохранность: "+(c.preservation??"—")+"%";
+
+  const condition=document.createElement("div");
+  condition.className="condition-label";
+  condition.textContent="Состояние: "+(item.condition||"Не определено");
+
   const p=item.baseSellPrice||{};
-  const price=document.createElement("div");price.className="stored-price";
-  price.textContent="Базовая цена: "+Number(p.min||0).toLocaleString("ru-RU")+" – "+Number(p.max||0).toLocaleString("ru-RU")+" 🪙";
-  const button=document.createElement("button");button.className="sell-stored";button.textContent="ПРОДАТЬ НОМЕР";
-  button.disabled=state.busy;button.addEventListener("click",()=>sellStoredNumber(item.id));
-  card.append(top,details,price,button);list.appendChild(card);
+  const price=document.createElement("div");
+  price.className="stored-price";
+  price.textContent=
+   "Базовая цена: "+
+   Number(p.min||0).toLocaleString("ru-RU")+
+   " – "+
+   Number(p.max||0).toLocaleString("ru-RU")+" 🪙";
+
+  const carePanel=renderCarePanel(item);
+
+  const button=document.createElement("button");
+  button.className="sell-stored";
+  button.textContent="ПРОДАТЬ НОМЕР";
+  button.disabled=state.busy;
+  button.addEventListener("click",()=>sellStoredNumber(item.id));
+
+  card.append(top,details,condition,price,carePanel,button);
+  list.appendChild(card);
  }
 }
+
 function renderStorageShop(){
  const shop=$("storage-shop");shop.replaceChildren();
  for(let slot=2;slot<=MAX_STORAGE;slot++){
@@ -683,6 +953,8 @@ function renderStorageShop(){
   info.append(title,price,status);card.append(info,button);shop.appendChild(card);
  }
 }
+
+/* ПОКУПКА МЕСТА */
 async function purchaseStorage(){
  if(!state.player||state.busy||!tg?.initData)return;
  const slot=state.storageSlots+1,price=STORAGE_PRICES[slot];
@@ -772,20 +1044,26 @@ function updateInterface(){
  const pending=Boolean(state.pendingNumber);
  $("generate").disabled=!state.player||state.busy||pending;
  $("generate").textContent=pending?"СНАЧАЛА РЕШИ СУДЬБУ НОМЕРА":"ГЕНЕРИРОВАТЬ";
- $("keep").disabled=state.busy||!pending;$("sell").disabled=state.busy||!pending;
- renderStorageShop();renderUpgradeShop();renderDailyTasks();renderDailyLoginReward();
+ $("keep").disabled=state.busy||!pending;
+ $("sell").disabled=state.busy||!pending;
+ renderStorageShop();
+ renderUpgradeShop();
+ renderDailyTasks();
+ renderDailyLoginReward();
 }
 
 /* ЗАГРУЗКА ИГРОКА */
 async function loadPlayer(){
  if(!tg?.initData){
-  setStatus("Открой игру через Telegram");$("balance").textContent="—";
+  setStatus("Открой игру через Telegram");
+  $("balance").textContent="—";
   renderStorageShop();renderDailyTasks();renderDailyLoginReward();return;
  }
  setStatus("Загрузка профиля...");
  try{
   const data=await apiRequest("/api/auth",{initData:tg.initData});
-  state.player=data.player;state.pendingNumber=data.pendingNumber||null;
+  state.player=data.player;
+  state.pendingNumber=data.pendingNumber||null;
   state.storedNumbers=data.storedNumbers||[];
   state.storageSlots=Number(data.storageSlots||data.player.storage_slots||1);
   state.upgrades=data.upgrades||null;
@@ -795,10 +1073,18 @@ async function loadPlayer(){
   setStatus("Игрок: "+(data.player.first_name||"Игрок"));
   renderStorage();renderDailyTasks();renderDailyLoginReward();
   if(state.pendingNumber){
-   displayNumber(state.pendingNumber,{showActions:true,heading:"НЕ ЗАВЕРШЁННАЯ ГЕНЕРАЦИЯ",note:"Этот номер уже был создан и оплачен. Реши, сохранить его или продать."});
+   displayNumber(state.pendingNumber,{
+    showActions:true,
+    heading:"НЕ ЗАВЕРШЁННАЯ ГЕНЕРАЦИЯ",
+    note:"Этот номер уже был создан и оплачен. Реши, сохранить его или продать."
+   });
   }else hideResult();
   updateInterface();
- }catch(error){setStatus(error.message);$("balance").textContent="—";console.error(error)}
+ }catch(error){
+  setStatus(error.message);
+  $("balance").textContent="—";
+  console.error(error);
+ }
 }
 
 /* ГЕНЕРАЦИЯ И АНИМАЦИЯ */
@@ -810,7 +1096,11 @@ async function generate(){
   if(!state.requestId)state.requestId=createRequestId();
   const data=await apiRequest("/api/generate",{initData:tg.initData,requestId:state.requestId});
   state.requestId=null;setBalance(data.balance);state.pendingNumber=data.number;
-  displayNumber(data.number,{showActions:true,heading:"ТВОЙ РЕЗУЛЬТАТ",note:"Номер создан! Забери его в хранилище или продай."});
+  displayNumber(data.number,{
+   showActions:true,
+   heading:"ТВОЙ РЕЗУЛЬТАТ",
+   note:"Номер создан! Забери его в хранилище или продай."
+  });
   renderPlate("result-plate-main","result-region",data.number);
   $("result-actions").classList.add("hidden");
   setStatus("Номер создан! Прокручиваем символы...");
@@ -832,13 +1122,21 @@ async function keepNumber(){
  state.busy=true;updateInterface();setStatus("Сохраняем номер...");
  try{
   const data=await apiRequest("/api/numbers/"+encodeURIComponent(state.pendingNumber.id)+"/keep",{initData:tg.initData});
-  state.pendingNumber=null;state.storageSlots=Number(data.storageSlots);
+  state.pendingNumber=null;
+  state.storageSlots=Number(data.storageSlots);
   state.storedNumbers=[data.number,...state.storedNumbers.filter(n=>n.id!==data.number.id)];
-  setBalance(data.balance);renderStorage();
-  displayNumber(data.number,{showActions:false,heading:"НОМЕР СОХРАНЁН",note:"Номер помещён в хранилище. Занято мест: "+data.storageUsed+" из 5."});
+  setBalance(data.balance);
+  renderStorage();
+  displayNumber(data.number,{
+   showActions:false,
+   heading:"НОМЕР СОХРАНЁН",
+   note:"Номер помещён в хранилище. Занято мест: "+data.storageUsed+" из 5."
+  });
   setStatus("Номер добавлен в твою коллекцию!");
   await refreshDailyTasks();
- }catch(error){setStatus(error.message);tg?.showAlert?.(error.message)}
+ }catch(error){
+  setStatus(error.message);tg?.showAlert?.(error.message)
+ }
  finally{state.busy=false;updateInterface();renderStorage()}
 }
 
@@ -850,23 +1148,36 @@ async function sellNumber(){
  try{
   const data=await apiRequest("/api/numbers/"+encodeURIComponent(state.pendingNumber.id)+"/sell",{initData:tg.initData});
   state.pendingNumber=null;setBalance(data.balance);
-  displayNumber(data.number,{showActions:false,heading:"НОМЕР ПРОДАН",soldPrice:data.soldPrice,note:"На баланс начислено "+formatCoins(data.soldPrice)+"."});
-  setStatus("Номер успешно продан!");await refreshDailyTasks();
- }catch(error){setStatus(error.message);tg?.showAlert?.(error.message)}
+  displayNumber(data.number,{
+   showActions:false,
+   heading:"НОМЕР ПРОДАН",
+   soldPrice:data.soldPrice,
+   note:"На баланс начислено "+formatCoins(data.soldPrice)+"."
+  });
+  setStatus("Номер успешно продан!");
+  await refreshDailyTasks();
+ }catch(error){
+  setStatus(error.message);tg?.showAlert?.(error.message)
+ }
  finally{state.busy=false;updateInterface();renderStorage()}
 }
 async function sellStoredNumber(numberId){
  if(!state.player||state.busy||!tg?.initData)return;
- const item=state.storedNumbers.find(n=>n.id===numberId);if(!item)return;
+ const item=state.storedNumbers.find(n=>n.id===numberId);
+ if(!item)return;
  if(!await confirmAction("Продать сохранённый номер "+item.number+"?"))return;
  state.busy=true;updateInterface();setStatus("Продаём сохранённый номер...");
  try{
   const data=await apiRequest("/api/numbers/"+encodeURIComponent(numberId)+"/sell",{initData:tg.initData});
-  setBalance(data.balance);state.storedNumbers=state.storedNumbers.filter(n=>n.id!==numberId);
-  renderStorage();setStatus("Номер "+item.number+" продан за "+formatCoins(data.soldPrice)+".");
+  setBalance(data.balance);
+  state.storedNumbers=state.storedNumbers.filter(n=>n.id!==numberId);
+  renderStorage();
+  setStatus("Номер "+item.number+" продан за "+formatCoins(data.soldPrice)+".");
   tg?.showAlert?.("Номер продан!\nПолучено: "+formatCoins(data.soldPrice));
   await refreshDailyTasks();
- }catch(error){setStatus(error.message);tg?.showAlert?.(error.message)}
+ }catch(error){
+  setStatus(error.message);tg?.showAlert?.(error.message)
+ }
  finally{state.busy=false;updateInterface();renderStorage()}
 }
 
