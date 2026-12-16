@@ -82,13 +82,21 @@ function randomCareOutcome() {
 }
 
 function clampStat(value) {
-    return Math.max(0, Math.min(100, Math.round(value)));
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) return 0;
+
+    return Math.max(0, Math.min(100, Math.round(number)));
 }
 
-function calculateCondition(characteristics) {
-    const cleanliness = clampStat(Number(characteristics.cleanliness ?? 0));
-    const wear = clampStat(Number(characteristics.wear ?? 0));
-    const preservation = clampStat(Number(characteristics.preservation ?? 0));
+// ========================================
+// РАСЧЁТ СОСТОЯНИЯ НОМЕРА
+// ========================================
+
+function calculateCondition(characteristics = {}) {
+    const cleanliness = clampStat(characteristics.cleanliness);
+    const wear = clampStat(characteristics.wear);
+    const preservation = clampStat(characteristics.preservation);
 
     const score = Math.round(
         (cleanliness + (100 - wear) + preservation) / 3
@@ -103,10 +111,10 @@ function calculateCondition(characteristics) {
 
 function applyCare(characteristics, careType, level, outcome) {
     const result = {
-        cleanliness: clampStat(Number(characteristics.cleanliness ?? 0)),
-        wear: clampStat(Number(characteristics.wear ?? 0)),
+        cleanliness: clampStat(characteristics.cleanliness),
+        wear: clampStat(characteristics.wear),
         age: Math.max(0, Math.min(30, Number(characteristics.age ?? 0))),
-        preservation: clampStat(Number(characteristics.preservation ?? 0))
+        preservation: clampStat(characteristics.preservation)
     };
 
     const intensity = level;
@@ -142,14 +150,33 @@ function applyCare(characteristics, careType, level, outcome) {
         changes.wear *= 0.75;
         changes.preservation *= 0.75;
     } else {
-        changes.cleanliness = -Math.max(1, Math.round(Math.abs(changes.cleanliness) * 0.25));
-        changes.wear = Math.max(1, Math.round(Math.abs(changes.wear) * 0.25));
-        changes.preservation = -Math.max(1, Math.round(Math.abs(changes.preservation) * 0.25));
+        changes.cleanliness = -Math.max(
+            1,
+            Math.round(Math.abs(changes.cleanliness) * 0.25)
+        );
+
+        changes.wear = Math.max(
+            1,
+            Math.round(Math.abs(changes.wear) * 0.25)
+        );
+
+        changes.preservation = -Math.max(
+            1,
+            Math.round(Math.abs(changes.preservation) * 0.25)
+        );
     }
 
-    result.cleanliness = clampStat(result.cleanliness + changes.cleanliness);
-    result.wear = clampStat(result.wear + changes.wear);
-    result.preservation = clampStat(result.preservation + changes.preservation);
+    result.cleanliness = clampStat(
+        result.cleanliness + changes.cleanliness
+    );
+
+    result.wear = clampStat(
+        result.wear + changes.wear
+    );
+
+    result.preservation = clampStat(
+        result.preservation + changes.preservation
+    );
 
     return result;
 }
@@ -528,7 +555,11 @@ function formatNumber(row) {
             min: rarity?.sellMin ?? 0,
             max: rarity?.sellMax ?? 0
         },
-        condition: row.condition,
+
+        // Состояние всегда рассчитывается по характеристикам.
+        // Старое значение "unclassified" больше не используется.
+        condition: calculateCondition(saved),
+
         status: row.status,
         combinationType: meta.combinationType || null,
         specialLetterSeries: meta.specialLetterSeries || false,
@@ -855,18 +886,6 @@ app.post("/api/generate", async (req, res) => {
 
             const generated = generateNumber();
 
-            const balanceResult = await client.query(
-                `UPDATE players
-                 SET balance = balance - $1
-                 WHERE id = $2 AND balance >= $1
-                 RETURNING balance`,
-                [GENERATION_COST, player.id]
-            );
-
-            if (!balanceResult.rows.length) {
-                throw new HttpError(400, "Недостаточно монет");
-            }
-
             const savedCharacteristics = {
                 ...generated.characteristics,
                 _meta: {
@@ -880,6 +899,21 @@ app.post("/api/generate", async (req, res) => {
                 }
             };
 
+            // Новому номеру сразу назначается русская категория состояния.
+            const initialCondition = calculateCondition(savedCharacteristics);
+
+            const balanceResult = await client.query(
+                `UPDATE players
+                 SET balance = balance - $1
+                 WHERE id = $2 AND balance >= $1
+                 RETURNING balance`,
+                [GENERATION_COST, player.id]
+            );
+
+            if (!balanceResult.rows.length) {
+                throw new HttpError(400, "Недостаточно монет");
+            }
+
             const numberResult = await client.query(
                 `INSERT INTO numbers
                     (player_id, number, rarity, condition,
@@ -891,7 +925,7 @@ app.post("/api/generate", async (req, res) => {
                     player.id,
                     generated.number,
                     generated.rarity,
-                    "unclassified",
+                    initialCondition,
                     JSON.stringify(savedCharacteristics),
                     requestId
                 ]
@@ -1176,6 +1210,7 @@ app.post("/api/numbers/:id/care", async (req, res) => {
             const number = numberResult.rows[0];
             const saved = number.characteristics || {};
             const meta = saved._meta || {};
+
             const careRequests = Array.isArray(meta.careRequests)
                 ? meta.careRequests
                 : [];
@@ -1540,6 +1575,7 @@ async function startServer() {
         console.log("Сохранение номеров подключено");
         console.log("Продажа номеров подключена");
         console.log("Уход за номерами подключён");
+        console.log("Расчёт состояния номеров подключён");
         console.log("Покупка мест хранилища подключена");
         console.log("Система прокачки подключена");
         console.log("Ежедневные задания подключены");
