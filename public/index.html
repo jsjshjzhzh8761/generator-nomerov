@@ -10,47 +10,72 @@
 
 <style>
 :root{
- --bg:#090713;--panel:#151125;--panel2:#201833;
- --purple:#9560e8;--purple2:#6035a5;
- --gold:#edc875;--text:#f7f1ff;--muted:#a99bbd;
- --border:#382852;--green:#25b879;
+ --bg:#090713;
+ --panel:#151125;
+ --panel2:#201833;
+ --purple:#9560e8;
+ --purple2:#6035a5;
+ --gold:#edc875;
+ --text:#f7f1ff;
+ --muted:#a99bbd;
+ --border:#382852;
+ --green:#25b879;
+ --red:#d66b55;
 }
 *{box-sizing:border-box}
+html{scroll-behavior:smooth}
 body{
- margin:0;min-height:100vh;padding:20px;
+ margin:0;min-height:100vh;padding:24px;
  color:var(--text);font-family:Arial,sans-serif;
  background:
- radial-gradient(ellipse at 50% -10%,#49266e 0,transparent 42%),
- radial-gradient(ellipse at 100% 80%,#24143d 0,transparent 35%),
+ radial-gradient(ellipse at 15% 0%,#45236b 0,transparent 35%),
+ radial-gradient(ellipse at 90% 70%,#291443 0,transparent 34%),
+ radial-gradient(ellipse at 50% 100%,#1b1230 0,transparent 45%),
  var(--bg);
 }
-button{font-family:inherit;cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}
-.app{max-width:1450px;margin:auto}
+button{font-family:inherit;cursor:pointer;transition:filter .2s,transform .2s,border-color .2s}
+button:disabled{opacity:.42;cursor:not-allowed;transform:none!important}
+button:not(:disabled):hover{filter:brightness(1.13);transform:translateY(-1px)}
+.app{max-width:1500px;margin:auto}
 header{
  display:flex;align-items:center;justify-content:space-between;
- gap:20px;padding:12px 4px 22px;flex-wrap:wrap
+ gap:20px;padding:8px 2px 24px;flex-wrap:wrap
 }
-.brand h1{margin:0;color:var(--gold);font-size:25px;letter-spacing:2px}
+.brand{display:flex;align-items:center;gap:15px}
+.brand:before{
+ content:"N";display:grid;place-items:center;
+ width:48px;height:48px;border-radius:15px;
+ color:#fff;font-size:25px;font-weight:900;
+ background:linear-gradient(145deg,#a878f2,#56318c);
+ box-shadow:0 0 25px #9560e855
+}
+.brand h1{margin:0;color:var(--gold);font-size:23px;letter-spacing:2px}
 .brand p{margin:7px 0 0;color:var(--muted);font-size:12px}
 .player-balance{
- min-width:190px;padding:12px 20px;text-align:right;
- border:1px solid #614786;border-radius:14px;
- background:linear-gradient(135deg,#291c40,#171126)
+ min-width:205px;padding:12px 19px;text-align:right;
+ border:1px solid #63478b;border-radius:15px;
+ background:linear-gradient(135deg,#291c40,#171126);
+ box-shadow:0 8px 25px #0003
 }
-.player-balance span{display:block;color:var(--muted);font-size:10px;letter-spacing:2px}
-.player-balance strong{display:block;margin-top:6px;color:var(--gold);font-size:23px}
+.player-balance span{
+ display:block;color:var(--muted);font-size:10px;
+ letter-spacing:2px;font-weight:bold
+}
+.player-balance strong{
+ display:block;margin-top:6px;color:var(--gold);
+ font-size:24px;font-weight:900
+}
 .status{
  min-height:20px;margin:0 0 15px;text-align:center;
  color:var(--muted);font-size:12px
 }
 .navigation{
- display:flex;gap:9px;flex-wrap:wrap;margin-bottom:20px;
- padding:10px;border:1px solid var(--border);
- border-radius:17px;background:#110d1d
+ display:flex;gap:8px;margin-bottom:22px;padding:9px;
+ border:1px solid var(--border);border-radius:16px;
+ background:#110d1d;box-shadow:0 8px 25px #0002
 }
 .nav-button{
- flex:1;min-width:105px;padding:13px 10px;
+ flex:1;min-width:100px;padding:14px 10px;
  color:#c9b9e2;background:transparent;
  border:1px solid transparent;border-radius:11px;
  font-size:12px;font-weight:bold
@@ -58,41 +83,47 @@ header{
 .nav-button.active{
  color:white;border-color:#8055b8;
  background:linear-gradient(135deg,#7547b5,#482b76);
- box-shadow:0 0 18px #8048c533
+ box-shadow:0 0 20px #8048d533,inset 0 1px #ffffff22
 }
 .page{display:none}
-.page.active{display:block}
+.page.active{display:block;animation:pageIn .25s ease}
+@keyframes pageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 .panel{
- padding:22px;margin-bottom:16px;
- border:1px solid var(--border);border-radius:18px;
+ padding:23px;margin-bottom:17px;
+ border:1px solid var(--border);border-radius:19px;
  background:linear-gradient(145deg,#1b1530,#110e1d);
- box-shadow:0 12px 35px #0003
+ box-shadow:0 13px 38px #0004,inset 0 1px #ffffff08
 }
-.panel h2{margin:0 0 12px;color:#eadcff;font-size:19px}
-.description{color:var(--muted);font-size:13px;line-height:1.6}
+.panel h2{margin:0 0 12px;color:#eadcff;font-size:18px}
+.description{color:var(--muted);font-size:13px;line-height:1.65}
 .main-grid{
- display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr);
- gap:17px;align-items:start
+ display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.8fr);
+ gap:18px;align-items:start
 }
 .hero{
- min-height:390px;display:flex;flex-direction:column;
+ min-height:440px;display:flex;flex-direction:column;
  align-items:center;justify-content:center;text-align:center;
  overflow:hidden;position:relative;
+ border-color:#61428b;
  background:
- radial-gradient(ellipse at center,#56327d66,transparent 65%),
+ radial-gradient(ellipse at 50% 40%,#7545a755,transparent 55%),
  linear-gradient(145deg,#211632,#100d1b)
 }
-.hero h2{font-size:23px;letter-spacing:2px;color:var(--gold)}
+.hero:before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(120deg,transparent 20%,#ffffff05 50%,transparent 80%)
+}
+.hero h2{font-size:25px;letter-spacing:2px;color:var(--gold)}
 .hero .description{max-width:480px}
-.plate-wrap{width:min(100%,520px);margin:24px auto 20px}
+.plate-wrap{width:min(100%,520px);margin:25px auto 20px}
 .plate{
  position:relative;display:flex;align-items:center;
- justify-content:center;gap:0;
- min-height:112px;padding:12px 60px 12px 12px;
+ justify-content:center;gap:0;min-height:112px;
+ padding:12px 60px 12px 12px;
  border:5px solid #aeb3b9;border-radius:9px;
  background:linear-gradient(180deg,#fff,#e8e8e8);
- color:#111;box-shadow:0 9px 28px #0008,inset 0 0 0 2px #fff;
- font-family:Arial,sans-serif;font-weight:900;
+ color:#111;box-shadow:0 12px 32px #0009,inset 0 0 0 2px #fff;
+ font-family:Arial,sans-serif;font-weight:900
 }
 .plate-main{display:flex;align-items:center;justify-content:center;gap:2px;flex:1}
 .reel{
@@ -115,23 +146,22 @@ header{
 }
 .region small{font-size:10px;margin-top:3px}
 .flag{font-size:12px;line-height:1;margin-bottom:3px}
-.plate-caption{margin-top:9px;color:#b8a8ce;font-size:10px;letter-spacing:2px}
+.plate-caption{margin-top:10px;color:#b8a8ce;font-size:10px;letter-spacing:2px}
 .primary,.keep,.sell,.secondary{
  border:0;border-radius:12px;padding:15px 20px;
  font-weight:bold;font-size:12px;transition:.2s
 }
 .primary{
  color:white;background:linear-gradient(135deg,#b17af5,#7041bb);
- box-shadow:0 5px 20px #8c55d744
+ box-shadow:0 5px 22px #8c55d744
 }
-.primary:hover{filter:brightness(1.13);transform:translateY(-1px)}
 .keep{color:white;background:linear-gradient(135deg,#25b879,#14794d)}
 .sell{color:#21152c;background:linear-gradient(135deg,#f0cb72,#bd832e)}
 .secondary{color:#e4d6fa;background:#382852;border:1px solid #65488b}
 .generate-button{width:min(100%,340px);font-size:14px;padding:18px}
-.cost{margin-top:13px;color:var(--gold);font-size:12px}
+.cost{margin-top:14px;color:var(--gold);font-size:12px;font-weight:bold}
 .hidden{display:none!important}
-.result-panel{margin-top:17px}
+.result-panel{margin-top:18px}
 .rarity{
  display:inline-block;padding:7px 14px;border-radius:20px;
  background:#40334e;font-size:12px;font-weight:bold
@@ -141,33 +171,37 @@ header{
 .rarity.rare{background:#7136b9}
 .rarity.epic{background:#a44aaf}
 .rarity.legendary{background:#a87920;color:#fff3bd}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:16px}
-.stat{padding:13px;border-radius:11px;background:#261e3b}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:17px}
+.stat{padding:14px;border:1px solid #3b2d53;border-radius:12px;background:#261e3b}
 .stat span{display:block;margin-bottom:7px;color:var(--muted);font-size:11px}
 .stat strong{font-size:15px}
 .price{
- padding:15px;margin-top:14px;border-radius:11px;
- background:#302541;text-align:center
+ padding:16px;margin-top:15px;border:1px solid #5b4477;
+ border-radius:12px;background:#302541;text-align:center
 }
 .price span{color:var(--muted);font-size:12px}
-.price strong{display:block;margin-top:7px;color:var(--gold);font-size:20px}
+.price strong{display:block;margin-top:7px;color:var(--gold);font-size:21px}
 .note{color:var(--muted);font-size:12px;line-height:1.5;text-align:center}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:17px}
 .actions button{min-height:52px}
-.side-card{padding:19px}
-.side-card .big-number{font-size:27px;color:var(--gold);font-weight:bold}
+.side-card{padding:20px}
+.side-card h2{font-size:15px}
+.side-card .big-number{font-size:28px;color:var(--gold);font-weight:bold;margin:8px 0}
+.side-card button{width:100%;margin-top:7px}
 .bonus-card{
- padding:20px;border:1px solid #76569d;border-radius:16px;
- background:linear-gradient(135deg,#382451,#211832)
+ padding:25px;border:1px solid #76569d;border-radius:18px;
+ background:
+ radial-gradient(ellipse at 80% 0%,#9861cf33,transparent 50%),
+ linear-gradient(135deg,#382451,#211832)
 }
 .bonus-card h2{margin:0 0 8px;color:#f0d58b}
 .bonus-card p{color:#c1b2d2;font-size:12px;line-height:1.5}
-.bonus-amount{text-align:center;color:var(--gold);font-size:27px;font-weight:bold;margin:15px}
+.bonus-amount{text-align:center;color:var(--gold);font-size:30px;font-weight:bold;margin:20px}
 .bonus-card button{width:100%}
-.bonus-status{text-align:center;color:var(--muted);font-size:11px;margin-top:10px}
+.bonus-status{text-align:center;color:var(--muted);font-size:11px;margin-top:12px}
 .storage-info{display:flex;justify-content:space-between;color:#c5b7d8;font-size:12px}
 .storage-bar,.daily-bar,.upgrade-track{
- height:8px;margin:12px 0 16px;overflow:hidden;
+ height:9px;margin:12px 0 16px;overflow:hidden;
  border-radius:10px;background:#372b4c
 }
 .storage-progress,.daily-bar-fill,.upgrade-fill{
@@ -175,73 +209,54 @@ header{
  transition:width .3s
 }
 .stored-card,.slot-card,.daily-card,.upgrade-card{
- padding:15px;margin-top:11px;border:1px solid var(--border);
- border-radius:13px;background:linear-gradient(145deg,#2b2042,#1e1731)
+ padding:17px;margin-top:12px;border:1px solid var(--border);
+ border-radius:14px;background:linear-gradient(145deg,#2b2042,#1e1731)
 }
 .stored-top,.daily-card-top{display:flex;justify-content:space-between;gap:10px}
-.stored-number{color:var(--gold);font-size:18px;font-weight:bold}
+.stored-number{color:var(--gold);font-size:19px;font-weight:bold}
 .stored-rarity{color:#c9b3ed;font-size:11px}
-.stored-details{margin-top:9px;color:var(--muted);font-size:11px;line-height:1.7}
+.stored-details{margin-top:9px;color:var(--muted);font-size:11px;line-height:1.8}
 .stored-price,.slot-price{margin-top:8px;color:var(--gold);font-size:12px}
 .sell-stored{width:100%;margin-top:12px;background:#9b492d;color:white}
-
-/* УХОД ЗА НОМЕРАМИ */
 .care-panel{
- margin-top:12px;padding:13px;
- border:1px solid #624681;border-radius:12px;
- background:linear-gradient(145deg,#241a38,#191326)
+ margin-top:13px;padding:15px;border:1px solid #624681;
+ border-radius:13px;background:linear-gradient(145deg,#241a38,#191326)
 }
-.care-title{
- margin-bottom:10px;color:var(--gold);
- font-size:12px;font-weight:bold;letter-spacing:1px
-}
-.care-group{margin-top:12px}
-.care-group-title{
- margin-bottom:7px;color:#d8c8ed;
- font-size:11px;font-weight:bold
-}
-.care-buttons{
- display:grid;grid-template-columns:repeat(3,1fr);gap:7px
-}
+.care-title{margin-bottom:10px;color:var(--gold);font-size:12px;font-weight:bold;letter-spacing:1px}
+.care-group{margin-top:13px}
+.care-group-title{margin-bottom:8px;color:#d8c8ed;font-size:11px;font-weight:bold}
+.care-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .care-buttons button{
- min-width:0;padding:10px 4px;
- color:#eadcff;background:#382852;
- border:1px solid #65488b;border-radius:9px;
- font-size:10px;font-weight:bold
+ min-width:0;padding:11px 4px;color:#eadcff;background:#382852;
+ border:1px solid #65488b;border-radius:9px;font-size:10px;font-weight:bold;
+ white-space:pre-line
 }
 .care-buttons button:hover{background:#543777}
-.care-buttons button:disabled{opacity:.45;cursor:not-allowed}
 .care-full{
- width:100%;margin-top:12px;padding:12px;
- color:#21152c;background:linear-gradient(135deg,#f0cb72,#bd832e);
+ width:100%;margin-top:12px;padding:13px;color:#21152c;
+ background:linear-gradient(135deg,#f0cb72,#bd832e);
  border:0;border-radius:9px;font-size:11px;font-weight:bold
 }
-.care-result{
- margin-top:10px;padding:10px;border-radius:9px;
- background:#302541;color:#e8dafa;
- font-size:11px;line-height:1.6
-}
+.care-result{margin-top:10px;padding:10px;border-radius:9px;background:#302541;color:#e8dafa;font-size:11px;line-height:1.6}
 .condition-label{
- display:inline-block;margin-top:7px;padding:5px 9px;
- border-radius:7px;background:#382852;color:#edc875;
- font-size:10px;font-weight:bold
+ display:inline-block;margin-top:8px;padding:6px 10px;
+ border-radius:7px;background:#382852;color:#edc875;font-size:10px;font-weight:bold
 }
-
-.empty,.loading{text-align:center;padding:20px 5px;color:#9688a9;font-size:13px}
+.empty,.loading{text-align:center;padding:24px 5px;color:#9688a9;font-size:13px}
 .slot-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .slot-title{font-size:14px;font-weight:bold}
 .slot-status{margin-top:5px;color:var(--muted);font-size:11px}
 .slot-card button{width:auto;min-width:105px;padding:11px 8px}
 .opened{background:#245c43;color:#b7f5d1}
-.shop-note,.upgrade-note{color:var(--muted);font-size:11px;line-height:1.5;margin-top:14px}
+.shop-note,.upgrade-note{color:var(--muted);font-size:11px;line-height:1.6;margin-top:15px}
 .upgrade-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.upgrade-icon{font-size:25px;margin-bottom:8px}
+.upgrade-icon{font-size:27px;margin-bottom:9px}
 .upgrade-card h3{margin:0 0 7px;color:#eadcff;font-size:15px}
 .upgrade-card p{min-height:45px;color:var(--muted);font-size:11px;line-height:1.5}
 .upgrade-level{margin:13px 0 8px;color:var(--gold);font-size:12px;font-weight:bold}
 .upgrade-bonus{margin-top:11px;color:#d9c8f2;font-size:11px;line-height:1.6}
 .upgrade-price{margin:12px 0;color:var(--gold);font-size:12px;font-weight:bold}
-.upgrade-card button{width:100%;padding:11px 8px}
+.upgrade-card button{width:100%;padding:12px 8px}
 .daily-summary{display:flex;justify-content:space-between;color:#c5b7d8;font-size:12px;margin:14px 0 10px}
 .daily-card h3{margin:0;color:#eadcff;font-size:14px}
 .daily-reward{color:var(--gold);font-size:12px;font-weight:bold}
@@ -257,21 +272,28 @@ header{
 .back-button{margin-bottom:15px}
 .page-heading{display:flex;align-items:center;gap:12px;margin-bottom:17px}
 .page-heading h2{margin:0;color:var(--gold)}
-footer{text-align:center;padding:25px;color:#766b8e;font-size:11px}
+footer{text-align:center;padding:28px;color:#766b8e;font-size:11px;letter-spacing:1px}
 
 @media(max-width:850px){
- body{padding:12px}
+ body{padding:13px}
  .main-grid{grid-template-columns:1fr}
- .hero{min-height:340px}
+ .hero{min-height:360px}
 }
 @media(max-width:600px){
- header{align-items:flex-start}
- .brand h1{font-size:20px}
- .player-balance{min-width:140px;padding:10px}
- .player-balance strong{font-size:19px}
- .navigation{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
- .nav-button{min-width:0;padding:12px 4px;font-size:10px}
- .panel{padding:16px}
+ body{padding:10px}
+ header{align-items:flex-start;padding-bottom:17px}
+ .brand{gap:10px}
+ .brand:before{width:39px;height:39px;font-size:21px;border-radius:12px}
+ .brand h1{font-size:17px;letter-spacing:1px}
+ .brand p{font-size:10px}
+ .player-balance{min-width:125px;padding:9px 11px}
+ .player-balance span{font-size:8px;letter-spacing:1px}
+ .player-balance strong{font-size:17px}
+ .navigation{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:7px}
+ .nav-button{min-width:0;padding:12px 3px;font-size:10px}
+ .panel{padding:15px;border-radius:15px}
+ .hero{min-height:330px}
+ .hero h2{font-size:20px}
  .stats{grid-template-columns:1fr 1fr}
  .upgrade-grid{grid-template-columns:1fr}
  .upgrade-card p{min-height:0}
@@ -280,6 +302,10 @@ footer{text-align:center;padding:25px;color:#766b8e;font-size:11px}
  .region{width:45px;font-size:19px}
  .region small{font-size:8px}
  .actions{grid-template-columns:1fr}
+ .slot-card{align-items:flex-start}
+ .slot-card button{min-width:90px}
+ .care-buttons{gap:5px}
+ .care-buttons button{font-size:9px}
 }
 </style>
 </head>
@@ -288,8 +314,10 @@ footer{text-align:center;padding:25px;color:#766b8e;font-size:11px}
 <div class="app">
 <header>
  <div class="brand">
-  <h1>ГЕНЕРАТОР НОМЕРОВ</h1>
-  <p>Собирай редкие номера и создавай свою коллекцию</p>
+  <div>
+   <h1>ГЕНЕРАТОР НОМЕРОВ</h1>
+   <p>Собирай редкие номера и создавай свою коллекцию</p>
+  </div>
  </div>
  <div class="player-balance">
   <span>ТВОЙ БАЛАНС</span>
@@ -307,13 +335,11 @@ footer{text-align:center;padding:25px;color:#766b8e;font-size:11px}
  <button class="nav-button" data-page="bonus">🎁 Бонусы</button>
 </nav>
 
-<!-- ГЛАВНЫЙ ЭКРАН -->
 <main id="page-generator" class="page active">
  <div class="main-grid">
   <section class="panel hero">
    <h2>ГЕНЕРАТОР НОМЕРОВ</h2>
    <p class="description">Попытайся получить красивый, редкий, эпический или легендарный номер!</p>
-
    <div class="plate-wrap">
     <div class="plate">
      <div class="plate-main" id="plate-main">
@@ -329,7 +355,6 @@ footer{text-align:center;padding:25px;color:#766b8e;font-size:11px}
     </div>
     <div class="plate-caption">РОССИЙСКИЙ ГОСУДАРСТВЕННЫЙ НОМЕР</div>
    </div>
-
    <button id="generate" class="primary generate-button" disabled>ГЕНЕРИРОВАТЬ</button>
    <div class="cost">Стоимость одной генерации: 10 000 🪙</div>
   </section>
@@ -390,7 +415,6 @@ footer{text-align:center;padding:25px;color:#766b8e;font-size:11px}
  </section>
 </main>
 
-<!-- ХРАНИЛИЩЕ -->
 <main id="page-storage" class="page">
  <button class="secondary back-button" data-page="generator">← НАЗАД</button>
  <div class="page-heading"><h2>🚘 МОЁ ХРАНИЛИЩЕ</h2></div>
@@ -408,7 +432,6 @@ footer{text-align:center;padding:25px;color:#766b8e;font-size:11px}
  </section>
 </main>
 
-<!-- ПРОКАЧКА -->
 <main id="page-upgrades" class="page">
  <button class="secondary back-button" data-page="generator">← НАЗАД</button>
  <div class="page-heading"><h2>⚡ ПРОКАЧКА</h2></div>
@@ -419,7 +442,6 @@ footer{text-align:center;padding:25px;color:#766b8e;font-size:11px}
  </section>
 </main>
 
-<!-- ЗАДАНИЯ -->
 <main id="page-tasks" class="page">
  <button class="secondary back-button" data-page="generator">← НАЗАД</button>
  <div class="page-heading"><h2>📅 ЕЖЕДНЕВНЫЕ ЗАДАНИЯ</h2></div>
@@ -432,7 +454,6 @@ footer{text-align:center;padding:25px;color:#766b8e;font-size:11px}
  </section>
 </main>
 
-<!-- БОНУСЫ -->
 <main id="page-bonus" class="page">
  <button class="secondary back-button" data-page="generator">← НАЗАД</button>
  <div class="page-heading"><h2>🎁 ЕЖЕДНЕВНЫЙ БОНУС</h2></div>
@@ -457,26 +478,17 @@ const STORAGE_PRICES={2:25000,3:100000,4:350000,5:1000000};
 const RARITY_CLASSES={common:"common",uncommon:"uncommon",beautiful:"beautiful",rare:"rare",epic:"epic",legendary:"legendary"};
 
 const CARE_CONFIG={
- cleaning:{
-  title:"Чистка",
-  levels:[
-   {level:1,price:2000,label:"Лёгкая"},
-   {level:2,price:5000,label:"Глубокая"},
-   {level:3,price:10000,label:"Профессиональная"}
-  ]
- },
- restoration:{
-  title:"Восстановление",
-  levels:[
-   {level:1,price:5000,label:"Лёгкое"},
-   {level:2,price:12000,label:"Среднее"},
-   {level:3,price:25000,label:"Полное"}
-  ]
- },
- full:{
-  title:"Полный уход",
-  price:35000
- }
+ cleaning:{title:"Чистка",levels:[
+  {level:1,price:2000,label:"Лёгкая"},
+  {level:2,price:5000,label:"Глубокая"},
+  {level:3,price:10000,label:"Профессиональная"}
+ ]},
+ restoration:{title:"Восстановление",levels:[
+  {level:1,price:5000,label:"Лёгкое"},
+  {level:2,price:12000,label:"Среднее"},
+  {level:3,price:25000,label:"Полное"}
+ ]},
+ full:{title:"Полный уход",price:35000}
 };
 
 const state={
@@ -718,27 +730,21 @@ async function claimDailyTask(taskCode){
 function renderCarePanel(item){
  const panel=document.createElement("div");
  panel.className="care-panel";
-
  const title=document.createElement("div");
  title.className="care-title";
  title.textContent="🛠 УХОД ЗА НОМЕРОМ";
-
  const description=document.createElement("div");
  description.className="stored-details";
  description.textContent="Поддерживай номер в хорошем состоянии. Результат процедуры определяется случайно.";
-
  panel.append(title,description);
 
  const cleaning=document.createElement("div");
  cleaning.className="care-group";
-
  const cleaningTitle=document.createElement("div");
  cleaningTitle.className="care-group-title";
  cleaningTitle.textContent="🧽 ЧИСТКА";
-
  const cleaningButtons=document.createElement("div");
  cleaningButtons.className="care-buttons";
-
  for(const option of CARE_CONFIG.cleaning.levels){
   const button=document.createElement("button");
   button.textContent=option.label+"\n"+formatCoins(option.price);
@@ -750,14 +756,11 @@ function renderCarePanel(item){
 
  const restoration=document.createElement("div");
  restoration.className="care-group";
-
  const restorationTitle=document.createElement("div");
  restorationTitle.className="care-group-title";
  restorationTitle.textContent="🔧 ВОССТАНОВЛЕНИЕ";
-
  const restorationButtons=document.createElement("div");
  restorationButtons.className="care-buttons";
-
  for(const option of CARE_CONFIG.restoration.levels){
   const button=document.createElement("button");
   button.textContent=option.label+"\n"+formatCoins(option.price);
@@ -772,26 +775,21 @@ function renderCarePanel(item){
  fullButton.textContent="✨ ПОЛНЫЙ УХОД · "+formatCoins(CARE_CONFIG.full.price);
  fullButton.disabled=state.busy;
  fullButton.addEventListener("click",()=>performCare(item.id,"full",1,CARE_CONFIG.full.price));
-
  panel.append(cleaning,restoration,fullButton);
  return panel;
 }
 
 async function performCare(numberId,type,level,price){
  if(!state.player||state.busy||!tg?.initData)return;
-
  const item=state.storedNumbers.find(n=>n.id===numberId);
  if(!item)return;
-
  if(Number(state.player.balance)<price){
   setStatus("Недостаточно монет для этой процедуры.");
   tg?.showAlert?.("Недостаточно монет!\nНе хватает: "+formatCoins(price-Number(state.player.balance)));
   return;
  }
-
  const procedureName=type==="cleaning"?"чистку":
   type==="restoration"?"восстановление":"полный уход";
-
  if(!await confirmAction(
   "Выполнить процедуру «"+procedureName+"» для номера "+item.number+
   " за "+formatCoins(price)+"?"
@@ -800,47 +798,30 @@ async function performCare(numberId,type,level,price){
  state.busy=true;
  updateInterface();
  setStatus("Выполняем уход за номером "+item.number+"...");
-
  try{
   if(!state.careRequestIds[numberId]){
    state.careRequestIds[numberId]=createRequestId();
   }
-
   const data=await apiRequest(
    "/api/numbers/"+encodeURIComponent(numberId)+"/care",
-   {
-    initData:tg.initData,
-    type,
-    level,
-    requestId:state.careRequestIds[numberId]
-   }
+   {initData:tg.initData,type,level,requestId:state.careRequestIds[numberId]}
   );
-
   state.careRequestIds[numberId]=null;
-
   if(typeof data.balance==="number")setBalance(data.balance);
-
   const updatedNumber=data.number||data.updatedNumber;
   if(updatedNumber){
    state.storedNumbers=state.storedNumbers.map(n=>
     n.id===numberId?updatedNumber:n
    );
   }
-
   renderStorage();
-
   const result=data.outcome||data.result||{};
   const resultName=typeof result==="string"
-   ?result
-   :(result.name||result.title||result.label||"Процедура завершена");
-
+   ?result:(result.name||result.title||result.label||"Процедура завершена");
   const resultDescription=
    result.description||result.message||data.message||"Характеристики номера обновлены.";
-
   setStatus("Уход за номером "+item.number+" завершён!");
-
   tg?.HapticFeedback?.notificationOccurred("success");
-
   tg?.showAlert?.(
    "УХОД ЗАВЕРШЁН\n\n"+
    "Номер: "+item.number+"\n"+
@@ -850,7 +831,6 @@ async function performCare(numberId,type,level,price){
    (updatedNumber?.condition?"\n\nСостояние: "+updatedNumber.condition:"")+
    "\n\nПотрачено: "+formatCoins(price)
   );
-
  }catch(error){
   if(error.status&&error.status<500){
    state.careRequestIds[numberId]=null;
@@ -873,7 +853,6 @@ function renderStorage(){
  $("storage-progress").style.width=Math.min(100,used/MAX_STORAGE*100)+"%";
  $("storage-opened").textContent="Открыто мест: "+state.storageSlots+" из "+MAX_STORAGE;
  const list=$("storage-list");list.replaceChildren();
-
  if(!used){
   const e=document.createElement("div");
   e.className="empty";
@@ -881,24 +860,18 @@ function renderStorage(){
   list.appendChild(e);
   return;
  }
-
  for(const item of state.storedNumbers){
   const card=document.createElement("div");
   card.className="stored-card";
-
   const top=document.createElement("div");
   top.className="stored-top";
-
   const number=document.createElement("strong");
   number.className="stored-number";
   number.textContent=item.number;
-
   const rarity=document.createElement("span");
   rarity.className="stored-rarity";
   rarity.textContent=item.rarityName;
-
   top.append(number,rarity);
-
   const c=item.characteristics||{};
   const details=document.createElement("div");
   details.className="stored-details";
@@ -908,11 +881,9 @@ function renderStorage(){
    " · Износ: "+(c.wear??"—")+"%"+
    " · Возраст: "+(c.age??"—")+" лет"+
    " · Сохранность: "+(c.preservation??"—")+"%";
-
   const condition=document.createElement("div");
   condition.className="condition-label";
   condition.textContent="Состояние: "+(item.condition||"Не определено");
-
   const p=item.baseSellPrice||{};
   const price=document.createElement("div");
   price.className="stored-price";
@@ -921,15 +892,12 @@ function renderStorage(){
    Number(p.min||0).toLocaleString("ru-RU")+
    " – "+
    Number(p.max||0).toLocaleString("ru-RU")+" 🪙";
-
   const carePanel=renderCarePanel(item);
-
   const button=document.createElement("button");
   button.className="sell-stored";
   button.textContent="ПРОДАТЬ НОМЕР";
   button.disabled=state.busy;
   button.addEventListener("click",()=>sellStoredNumber(item.id));
-
   card.append(top,details,condition,price,carePanel,button);
   list.appendChild(card);
  }
@@ -944,12 +912,15 @@ function renderStorageShop(){
   const price=document.createElement("div");price.className="slot-price";price.textContent=formatCoins(STORAGE_PRICES[slot]);
   const status=document.createElement("div");status.className="slot-status";
   const button=document.createElement("button");
-  if(slot<=state.storageSlots){status.textContent="Уже открыто";button.textContent="ОТКРЫТО";button.className="opened";button.disabled=true}
-  else if(slot===state.storageSlots+1){
+  if(slot<=state.storageSlots){
+   status.textContent="Уже открыто";button.textContent="ОТКРЫТО";button.className="opened";button.disabled=true
+  }else if(slot===state.storageSlots+1){
    status.textContent="Следующее доступное место";button.textContent="КУПИТЬ";
    button.disabled=!state.player||state.busy||Number(state.player.balance)<STORAGE_PRICES[slot];
    button.addEventListener("click",purchaseStorage);
-  }else{status.textContent="Сначала открой предыдущее место";button.textContent="ЗАКРЫТО";button.disabled=true}
+  }else{
+   status.textContent="Сначала открой предыдущее место";button.textContent="ЗАКРЫТО";button.disabled=true
+  }
   info.append(title,price,status);card.append(info,button);shop.appendChild(card);
  }
 }
@@ -977,8 +948,16 @@ async function purchaseStorage(){
 
 /* ПРОКАЧКА */
 const UPGRADE_CONFIG={
- speed:{name:"Скорость вращения",icon:"⚡",description:"Ускоряет вращение во время анимации генерации.",bonuses:[2,3,4,5,6],prices:[35000,75000,150000,300000,550000]},
- luck:{name:"Шанс хорошего номера",icon:"🍀",description:"Улучшение удачи. Влияние на вероятности подключим после утверждения формулы.",bonuses:[5,10,15,20,25],prices:[50000,110000,230000,450000,850000]}
+ speed:{
+  name:"Скорость вращения",icon:"⚡",
+  description:"Ускоряет вращение во время анимации генерации.",
+  bonuses:[2,3,4,5,6],prices:[35000,75000,150000,300000,550000]
+ },
+ luck:{
+  name:"Шанс хорошего номера",icon:"🍀",
+  description:"Улучшение удачи. Влияние на вероятности подключим после утверждения формулы.",
+  bonuses:[5,10,15,20,25],prices:[50000,110000,230000,450000,850000]
+ }
 };
 function getUpgradeLevel(branch){
  const all=state.upgrades||{},item=all[branch]||{};
@@ -1027,7 +1006,10 @@ async function purchaseUpgrade(branch){
   state.upgradeRequestIds[branch]=null;
   if(typeof data.balance==="number")setBalance(data.balance);
   if(data.upgrades)state.upgrades=data.upgrades;
-  else{state.upgrades=state.upgrades||{};state.upgrades[branch]={...(state.upgrades[branch]||{}),level:Number(data.level||level+1)}}
+  else{
+   state.upgrades=state.upgrades||{};
+   state.upgrades[branch]={...(state.upgrades[branch]||{}),level:Number(data.level||level+1)}
+  }
   setStatus("Улучшение «"+config.name+"» повышено до уровня "+getUpgradeLevel(branch)+"!");
   tg?.HapticFeedback?.notificationOccurred("success");
   tg?.showAlert?.("Улучшение куплено!\n"+config.name+": уровень "+getUpgradeLevel(branch)+" из 5.");
