@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -10,42 +9,30 @@
 
 <style>
 :root{
- --bg:#090713;
- --panel:#151125;
- --panel2:#201833;
- --purple:#9560e8;
- --purple2:#6035a5;
- --gold:#edc875;
- --text:#f7f1ff;
- --muted:#a99bbd;
- --border:#382852;
- --green:#25b879;
- --red:#d66b55;
+ --bg:#090713;--panel:#151125;--panel2:#201833;
+ --purple:#9560e8;--purple2:#6035a5;--gold:#edc875;
+ --text:#f7f1ff;--muted:#a99bbd;--border:#382852;
+ --green:#25b879;--red:#d66b55;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
- margin:0;min-height:100vh;padding:24px;
- color:var(--text);font-family:Arial,sans-serif;
+ margin:0;min-height:100vh;padding:24px;color:var(--text);
+ font-family:Arial,sans-serif;
  background:
  radial-gradient(ellipse at 15% 0%,#45236b 0,transparent 35%),
  radial-gradient(ellipse at 90% 70%,#291443 0,transparent 34%),
- radial-gradient(ellipse at 50% 100%,#1b1230 0,transparent 45%),
- var(--bg);
+ radial-gradient(ellipse at 50% 100%,#1b1230 0,transparent 45%),var(--bg);
 }
 button{font-family:inherit;cursor:pointer;transition:filter .2s,transform .2s,border-color .2s}
 button:disabled{opacity:.42;cursor:not-allowed;transform:none!important}
 button:not(:disabled):hover{filter:brightness(1.13);transform:translateY(-1px)}
 .app{max-width:1500px;margin:auto}
-header{
- display:flex;align-items:center;justify-content:space-between;
- gap:20px;padding:8px 2px 24px;flex-wrap:wrap
-}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:8px 2px 24px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:15px}
 .brand:before{
- content:"N";display:grid;place-items:center;
- width:48px;height:48px;border-radius:15px;
- color:#fff;font-size:25px;font-weight:900;
+ content:"N";display:grid;place-items:center;width:48px;height:48px;
+ border-radius:15px;color:#fff;font-size:25px;font-weight:900;
  background:linear-gradient(145deg,#a878f2,#56318c);
  box-shadow:0 0 25px #9560e855
 }
@@ -57,27 +44,17 @@ header{
  background:linear-gradient(135deg,#291c40,#171126);
  box-shadow:0 8px 25px #0003
 }
-.player-balance span{
- display:block;color:var(--muted);font-size:10px;
- letter-spacing:2px;font-weight:bold
-}
-.player-balance strong{
- display:block;margin-top:6px;color:var(--gold);
- font-size:24px;font-weight:900
-}
-.status{
- min-height:20px;margin:0 0 15px;text-align:center;
- color:var(--muted);font-size:12px
-}
+.player-balance span{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;font-weight:bold}
+.player-balance strong{display:block;margin-top:6px;color:var(--gold);font-size:24px;font-weight:900}
+.status{min-height:20px;margin:0 0 15px;text-align:center;color:var(--muted);font-size:12px}
 .navigation{
  display:flex;gap:8px;margin-bottom:22px;padding:9px;
  border:1px solid var(--border);border-radius:16px;
  background:#110d1d;box-shadow:0 8px 25px #0002
 }
 .nav-button{
- flex:1;min-width:100px;padding:14px 10px;
- color:#c9b9e2;background:transparent;
- border:1px solid transparent;border-radius:11px;
+ flex:1;min-width:100px;padding:14px 10px;color:#c9b9e2;
+ background:transparent;border:1px solid transparent;border-radius:11px;
  font-size:12px;font-weight:bold
 }
 .nav-button.active{
@@ -89,96 +66,95 @@ header{
 .page.active{display:block;animation:pageIn .25s ease}
 @keyframes pageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 .panel{
- padding:23px;margin-bottom:17px;
- border:1px solid var(--border);border-radius:19px;
- background:linear-gradient(145deg,#1b1530,#110e1d);
+ padding:23px;margin-bottom:17px;border:1px solid var(--border);
+ border-radius:19px;background:linear-gradient(145deg,#1b1530,#110e1d);
  box-shadow:0 13px 38px #0004,inset 0 1px #ffffff08
 }
 .panel h2{margin:0 0 12px;color:#eadcff;font-size:18px}
 .description{color:var(--muted);font-size:13px;line-height:1.65}
-.main-grid{
- display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.8fr);
- gap:18px;align-items:start
-}
+.main-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.8fr);gap:18px;align-items:start}
 .hero{
- min-height:440px;display:flex;flex-direction:column;
- align-items:center;justify-content:center;text-align:center;
- overflow:hidden;position:relative;
+ min-height:440px;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;text-align:center;overflow:hidden;position:relative;
  border-color:#61428b;
- background:
- radial-gradient(ellipse at 50% 40%,#7545a755,transparent 55%),
- linear-gradient(145deg,#211632,#100d1b)
+ background:radial-gradient(ellipse at 50% 40%,#7545a755,transparent 55%),linear-gradient(145deg,#211632,#100d1b)
 }
 .hero:before{
  content:"";position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(120deg,transparent 20%,#ffffff05 50%,transparent 80%)
 }
+.hero>*{position:relative;z-index:1}
 .hero h2{font-size:25px;letter-spacing:2px;color:var(--gold)}
 .hero .description{max-width:480px}
-.plate-wrap{width:min(100%,520px);margin:25px auto 20px}
+.plate-wrap{width:min(100%,520px);margin:25px auto 20px;perspective:800px}
 .plate{
- position:relative;display:flex;align-items:center;
- justify-content:center;gap:0;min-height:112px;
- padding:12px 60px 12px 12px;
- border:5px solid #aeb3b9;border-radius:9px;
- background:linear-gradient(180deg,#fff,#e8e8e8);
- color:#111;box-shadow:0 12px 32px #0009,inset 0 0 0 2px #fff;
- font-family:Arial,sans-serif;font-weight:900
+ position:relative;display:flex;align-items:stretch;justify-content:center;
+ width:100%;aspect-ratio:4.65/1;min-height:100px;
+ padding:7px 58px 7px 9px;overflow:hidden;
+ border:4px solid #252a30;border-radius:8px;
+ background:linear-gradient(180deg,#fff 0%,#f7f7f7 45%,#e5e5e5 100%);
+ color:#111;
+ box-shadow:0 12px 30px #000b,inset 0 2px 3px #fff,inset 0 -3px 5px #999;
 }
-.plate-main{display:flex;align-items:center;justify-content:center;gap:2px;flex:1}
+.plate:before,.plate:after{
+ content:"";position:absolute;left:10px;width:7px;height:7px;
+ border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#777 55%,#333);
+ box-shadow:0 1px 2px #0008;z-index:3
+}
+.plate:before{top:9px}.plate:after{bottom:9px}
+.plate-main{
+ display:grid;grid-template-columns:.9fr 1fr 1fr 1fr .9fr .9fr;
+ align-items:center;justify-items:center;flex:1;min-width:0;padding-right:7px
+}
 .reel{
- display:flex;align-items:center;justify-content:center;
- min-width:0;width:15%;height:62px;overflow:hidden;
- color:#101010;font-size:clamp(25px,4vw,43px);
- font-weight:900;letter-spacing:-1px
+ display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+ min-width:0;overflow:hidden;color:#080808;
+ font-family:Arial,sans-serif;font-size:clamp(25px,4vw,45px);
+ font-weight:900;letter-spacing:-2px;line-height:1;text-shadow:0 1px 0 #aaa
 }
-.reel.rolling{animation:reelShake .09s linear infinite}
+.reel.rolling{animation:reelShake .08s linear infinite;filter:blur(.4px)}
 @keyframes reelShake{
- 0%{transform:translateY(-2px)}
- 50%{transform:translateY(2px)}
- 100%{transform:translateY(-2px)}
+ 0%{transform:translateY(-3px)}
+ 50%{transform:translateY(3px)}
+ 100%{transform:translateY(-3px)}
 }
 .region{
  position:absolute;right:0;top:0;bottom:0;width:55px;
- display:flex;flex-direction:column;align-items:center;
- justify-content:center;border-left:2px solid #aaa;
- font-size:23px;font-weight:900
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ border-left:2px solid #777;background:linear-gradient(90deg,#f5f5f5,#fff);
+ color:#080808;font-size:23px;font-weight:900
 }
-.region small{font-size:10px;margin-top:3px}
-.flag{font-size:12px;line-height:1;margin-bottom:3px}
+.region strong{font-size:23px;line-height:1}
+.region small{margin-top:3px;font-size:10px;font-weight:900}
+.flag{font-size:13px;line-height:1;margin-bottom:3px}
 .plate-caption{margin-top:10px;color:#b8a8ce;font-size:10px;letter-spacing:2px}
-.primary,.keep,.sell,.secondary{
- border:0;border-radius:12px;padding:15px 20px;
- font-weight:bold;font-size:12px;transition:.2s
-}
-.primary{
- color:white;background:linear-gradient(135deg,#b17af5,#7041bb);
- box-shadow:0 5px 22px #8c55d744
-}
+.primary,.keep,.sell,.secondary{border:0;border-radius:12px;padding:15px 20px;font-weight:bold;font-size:12px;transition:.2s}
+.primary{color:white;background:linear-gradient(135deg,#b17af5,#7041bb);box-shadow:0 5px 22px #8c55d744}
 .keep{color:white;background:linear-gradient(135deg,#25b879,#14794d)}
 .sell{color:#21152c;background:linear-gradient(135deg,#f0cb72,#bd832e)}
 .secondary{color:#e4d6fa;background:#382852;border:1px solid #65488b}
 .generate-button{width:min(100%,340px);font-size:14px;padding:18px}
 .cost{margin-top:14px;color:var(--gold);font-size:12px;font-weight:bold}
 .hidden{display:none!important}
-.result-panel{margin-top:18px}
-.rarity{
- display:inline-block;padding:7px 14px;border-radius:20px;
- background:#40334e;font-size:12px;font-weight:bold
+.result-panel{
+ width:100%;margin-top:22px;padding:20px;border:1px solid #76569d;
+ border-radius:16px;background:linear-gradient(145deg,#191326,#100d1b);
+ box-shadow:0 10px 30px #0005;animation:resultAppear .35s ease
 }
-.rarity.uncommon{background:#176f43}
-.rarity.beautiful{background:#205a9b}
-.rarity.rare{background:#7136b9}
-.rarity.epic{background:#a44aaf}
+@keyframes resultAppear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.result-panel h2{margin-bottom:12px;color:var(--gold);text-align:center}
+.result-panel .plate-wrap{margin-top:18px}
+.result-panel .actions{margin-top:20px}
+.result-panel .actions button{min-height:56px;font-size:12px}
+.rarity{display:inline-block;padding:7px 14px;border-radius:20px;background:#40334e;font-size:12px;font-weight:bold}
+.rarity.uncommon{background:#176f43}.rarity.beautiful{background:#205a9b}
+.rarity.rare{background:#7136b9}.rarity.epic{background:#a44aaf}
 .rarity.legendary{background:#a87920;color:#fff3bd}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:17px}
 .stat{padding:14px;border:1px solid #3b2d53;border-radius:12px;background:#261e3b}
 .stat span{display:block;margin-bottom:7px;color:var(--muted);font-size:11px}
 .stat strong{font-size:15px}
-.price{
- padding:16px;margin-top:15px;border:1px solid #5b4477;
- border-radius:12px;background:#302541;text-align:center
-}
+.price{padding:16px;margin-top:15px;border:1px solid #5b4477;border-radius:12px;background:#302541;text-align:center}
 .price span{color:var(--muted);font-size:12px}
 .price strong{display:block;margin-top:7px;color:var(--gold);font-size:21px}
 .note{color:var(--muted);font-size:12px;line-height:1.5;text-align:center}
@@ -190,9 +166,7 @@ header{
 .side-card button{width:100%;margin-top:7px}
 .bonus-card{
  padding:25px;border:1px solid #76569d;border-radius:18px;
- background:
- radial-gradient(ellipse at 80% 0%,#9861cf33,transparent 50%),
- linear-gradient(135deg,#382451,#211832)
+ background:radial-gradient(ellipse at 80% 0%,#9861cf33,transparent 50%),linear-gradient(135deg,#382451,#211832)
 }
 .bonus-card h2{margin:0 0 8px;color:#f0d58b}
 .bonus-card p{color:#c1b2d2;font-size:12px;line-height:1.5}
@@ -200,48 +174,25 @@ header{
 .bonus-card button{width:100%}
 .bonus-status{text-align:center;color:var(--muted);font-size:11px;margin-top:12px}
 .storage-info{display:flex;justify-content:space-between;color:#c5b7d8;font-size:12px}
-.storage-bar,.daily-bar,.upgrade-track{
- height:9px;margin:12px 0 16px;overflow:hidden;
- border-radius:10px;background:#372b4c
-}
-.storage-progress,.daily-bar-fill,.upgrade-fill{
- height:100%;background:linear-gradient(90deg,#8751d4,#e7c16e);
- transition:width .3s
-}
-.stored-card,.slot-card,.daily-card,.upgrade-card{
- padding:17px;margin-top:12px;border:1px solid var(--border);
- border-radius:14px;background:linear-gradient(145deg,#2b2042,#1e1731)
-}
+.storage-bar,.daily-bar,.upgrade-track{height:9px;margin:12px 0 16px;overflow:hidden;border-radius:10px;background:#372b4c}
+.storage-progress,.daily-bar-fill,.upgrade-fill{height:100%;background:linear-gradient(90deg,#8751d4,#e7c16e);transition:width .3s}
+.stored-card,.slot-card,.daily-card,.upgrade-card{padding:17px;margin-top:12px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(145deg,#2b2042,#1e1731)}
 .stored-top,.daily-card-top{display:flex;justify-content:space-between;gap:10px}
 .stored-number{color:var(--gold);font-size:19px;font-weight:bold}
 .stored-rarity{color:#c9b3ed;font-size:11px}
 .stored-details{margin-top:9px;color:var(--muted);font-size:11px;line-height:1.8}
 .stored-price,.slot-price{margin-top:8px;color:var(--gold);font-size:12px}
 .sell-stored{width:100%;margin-top:12px;background:#9b492d;color:white}
-.care-panel{
- margin-top:13px;padding:15px;border:1px solid #624681;
- border-radius:13px;background:linear-gradient(145deg,#241a38,#191326)
-}
+.care-panel{margin-top:13px;padding:15px;border:1px solid #624681;border-radius:13px;background:linear-gradient(145deg,#241a38,#191326)}
 .care-title{margin-bottom:10px;color:var(--gold);font-size:12px;font-weight:bold;letter-spacing:1px}
 .care-group{margin-top:13px}
 .care-group-title{margin-bottom:8px;color:#d8c8ed;font-size:11px;font-weight:bold}
 .care-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.care-buttons button{
- min-width:0;padding:11px 4px;color:#eadcff;background:#382852;
- border:1px solid #65488b;border-radius:9px;font-size:10px;font-weight:bold;
- white-space:pre-line
-}
+.care-buttons button{min-width:0;padding:11px 4px;color:#eadcff;background:#382852;border:1px solid #65488b;border-radius:9px;font-size:10px;font-weight:bold;white-space:pre-line}
 .care-buttons button:hover{background:#543777}
-.care-full{
- width:100%;margin-top:12px;padding:13px;color:#21152c;
- background:linear-gradient(135deg,#f0cb72,#bd832e);
- border:0;border-radius:9px;font-size:11px;font-weight:bold
-}
+.care-full{width:100%;margin-top:12px;padding:13px;color:#21152c;background:linear-gradient(135deg,#f0cb72,#bd832e);border:0;border-radius:9px;font-size:11px;font-weight:bold}
 .care-result{margin-top:10px;padding:10px;border-radius:9px;background:#302541;color:#e8dafa;font-size:11px;line-height:1.6}
-.condition-label{
- display:inline-block;margin-top:8px;padding:6px 10px;
- border-radius:7px;background:#382852;color:#edc875;font-size:10px;font-weight:bold
-}
+.condition-label{display:inline-block;margin-top:8px;padding:6px 10px;border-radius:7px;background:#382852;color:#edc875;font-size:10px;font-weight:bold}
 .empty,.loading{text-align:center;padding:24px 5px;color:#9688a9;font-size:13px}
 .slot-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .slot-title{font-size:14px;font-weight:bold}
@@ -297,11 +248,15 @@ footer{text-align:center;padding:28px;color:#766b8e;font-size:11px;letter-spacin
  .stats{grid-template-columns:1fr 1fr}
  .upgrade-grid{grid-template-columns:1fr}
  .upgrade-card p{min-height:0}
- .plate{min-height:88px;padding-right:49px;border-width:4px}
- .reel{height:52px;font-size:clamp(23px,7vw,34px)}
- .region{width:45px;font-size:19px}
+ .plate{min-height:78px;padding-right:49px;border-width:3px}
+ .reel{font-size:clamp(22px,7vw,34px);letter-spacing:-1px}
+ .region{width:45px}
+ .region strong{font-size:19px}
  .region small{font-size:8px}
  .actions{grid-template-columns:1fr}
+ .result-panel{padding:13px}
+ .result-panel .actions{grid-template-columns:1fr 1fr}
+ .result-panel .actions button{padding:13px 7px;font-size:10px}
  .slot-card{align-items:flex-start}
  .slot-card button{min-width:90px}
  .care-buttons{gap:5px}
@@ -309,7 +264,6 @@ footer{text-align:center;padding:28px;color:#766b8e;font-size:11px;letter-spacin
 }
 </style>
 </head>
-
 <body>
 <div class="app">
 <header>
@@ -340,6 +294,7 @@ footer{text-align:center;padding:28px;color:#766b8e;font-size:11px;letter-spacin
   <section class="panel hero">
    <h2>ГЕНЕРАТОР НОМЕРОВ</h2>
    <p class="description">Попытайся получить красивый, редкий, эпический или легендарный номер!</p>
+
    <div class="plate-wrap">
     <div class="plate">
      <div class="plate-main" id="plate-main">
@@ -355,8 +310,43 @@ footer{text-align:center;padding:28px;color:#766b8e;font-size:11px;letter-spacin
     </div>
     <div class="plate-caption">РОССИЙСКИЙ ГОСУДАРСТВЕННЫЙ НОМЕР</div>
    </div>
+
    <button id="generate" class="primary generate-button" disabled>ГЕНЕРИРОВАТЬ</button>
    <div class="cost">Стоимость одной генерации: 10 000 🪙</div>
+
+   <section id="result" class="panel result-panel hidden">
+    <h2 id="result-heading">ТВОЙ РЕЗУЛЬТАТ</h2>
+    <div id="rarity" class="rarity">Обычный</div>
+    <div class="plate-wrap">
+     <div class="plate">
+      <div class="plate-main" id="result-plate-main">
+       <span class="reel">А</span><span class="reel">0</span>
+       <span class="reel">0</span><span class="reel">0</span>
+       <span class="reel">А</span><span class="reel">А</span>
+      </div>
+      <div class="region">
+       <span class="flag">🇷🇺</span>
+       <strong id="result-region">77</strong>
+       <small>RUS</small>
+      </div>
+     </div>
+    </div>
+    <div class="stats">
+     <div class="stat"><span>Чистота</span><strong id="cleanliness">—</strong></div>
+     <div class="stat"><span>Износ</span><strong id="wear">—</strong></div>
+     <div class="stat"><span>Возраст</span><strong id="age">—</strong></div>
+     <div class="stat"><span>Сохранность</span><strong id="preservation">—</strong></div>
+    </div>
+    <div class="price">
+     <span id="price-label">Базовый диапазон продажи</span>
+     <strong id="price">—</strong>
+    </div>
+    <p id="result-note" class="note"></p>
+    <div id="result-actions" class="actions">
+     <button id="keep" class="keep">ЗАБРАТЬ В ХРАНИЛИЩЕ</button>
+     <button id="sell" class="sell">ПРОДАТЬ</button>
+    </div>
+   </section>
   </section>
 
   <div>
@@ -379,40 +369,6 @@ footer{text-align:center;padding:28px;color:#766b8e;font-size:11px;letter-spacin
    </section>
   </div>
  </div>
-
- <section id="result" class="panel result-panel hidden">
-  <h2 id="result-heading">ТВОЙ РЕЗУЛЬТАТ</h2>
-  <div id="rarity" class="rarity">Обычный</div>
-  <div class="plate-wrap">
-   <div class="plate">
-    <div class="plate-main" id="result-plate-main">
-     <span class="reel">А</span><span class="reel">0</span>
-     <span class="reel">0</span><span class="reel">0</span>
-     <span class="reel">А</span><span class="reel">А</span>
-    </div>
-    <div class="region">
-     <span class="flag">🇷🇺</span>
-     <strong id="result-region">77</strong>
-     <small>RUS</small>
-    </div>
-   </div>
-  </div>
-  <div class="stats">
-   <div class="stat"><span>Чистота</span><strong id="cleanliness">—</strong></div>
-   <div class="stat"><span>Износ</span><strong id="wear">—</strong></div>
-   <div class="stat"><span>Возраст</span><strong id="age">—</strong></div>
-   <div class="stat"><span>Сохранность</span><strong id="preservation">—</strong></div>
-  </div>
-  <div class="price">
-   <span id="price-label">Базовый диапазон продажи</span>
-   <strong id="price">—</strong>
-  </div>
-  <p id="result-note" class="note"></p>
-  <div id="result-actions" class="actions">
-   <button id="keep" class="keep">ЗАБРАТЬ В ХРАНИЛИЩЕ</button>
-   <button id="sell" class="sell">ПРОДАТЬ</button>
-  </div>
- </section>
 </main>
 
 <main id="page-storage" class="page">
@@ -467,9 +423,7 @@ footer{text-align:center;padding:28px;color:#766b8e;font-size:11px;letter-spacin
 </main>
 
 <footer>ГЕНЕРАТОР НОМЕРОВ · TELEGRAM MINI APP</footer>
-</div>
-
-<script>
+</div><script>
 const tg=window.Telegram?.WebApp||null;
 if(tg){tg.ready();tg.expand()}
 const $=id=>document.getElementById(id);
@@ -542,6 +496,7 @@ document.querySelectorAll("[data-open-page]").forEach(b=>b.addEventListener("cli
 
 /* ОТОБРАЖЕНИЕ ГОСНОМЕРА */
 const LETTERS=["А","В","Е","К","М","Н","О","Р","С","Т","У","Х"];
+
 function makeReels(containerId){
  const container=$(containerId);
  container.replaceChildren();
@@ -566,7 +521,9 @@ function renderPlate(containerId,regionId,item){
  container.replaceChildren();
  p.chars.forEach(ch=>{
   const span=document.createElement("span");
-  span.className="reel";span.textContent=ch;container.appendChild(span);
+  span.className="reel";
+  span.textContent=ch;
+  container.appendChild(span);
  });
  $(regionId).textContent=p.region;
 }
@@ -576,6 +533,7 @@ function randomCharacter(index){
   : String(Math.floor(Math.random()*10));
 }
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+
 async function animatePlate(containerId,regionId,item){
  const p=numberParts(item),container=$(containerId);
  const reels=Array.from(container.children);
@@ -585,6 +543,7 @@ async function animatePlate(containerId,regionId,item){
  const totalDuration=Math.max(850,1900-speedBonus*35);
  const start=Date.now();
  const stopTimes=reels.map((_,i)=>Math.round(totalDuration*(.48+i*.085)));
+
  const timers=reels.map((reel,i)=>new Promise(async resolve=>{
   while(Date.now()-start<stopTimes[i]){
    reel.textContent=randomCharacter(i);
@@ -599,15 +558,18 @@ async function animatePlate(containerId,regionId,item){
  await Promise.all(timers);
  $(regionId).textContent=p.region;
 }
+
 function displayNumber(item,options={}){
  $("rarity").textContent=item.rarityName;
  $("rarity").className="rarity "+(RARITY_CLASSES[item.rarity]||"common");
  renderPlate("result-plate-main","result-region",item);
+
  const c=item.characteristics||{};
  $("cleanliness").textContent=(c.cleanliness??"—")+"%";
  $("wear").textContent=(c.wear??"—")+"%";
  $("age").textContent=(c.age??"—")+" лет";
  $("preservation").textContent=(c.preservation??"—")+"%";
+
  if(options.soldPrice!==undefined){
   $("price-label").textContent="Получено за продажу";
   $("price").textContent=formatCoins(options.soldPrice);
@@ -616,6 +578,7 @@ function displayNumber(item,options={}){
   $("price-label").textContent="Базовый диапазон продажи";
   $("price").textContent=Number(p.min||0).toLocaleString("ru-RU")+" – "+Number(p.max||0).toLocaleString("ru-RU")+" 🪙";
  }
+
  $("result-heading").textContent=options.heading||"ТВОЙ РЕЗУЛЬТАТ";
  $("result-note").textContent=options.note||"Выбери: забрать номер или продать его.";
  $("result-actions").classList.toggle("hidden",!options.showActions);
@@ -630,109 +593,190 @@ function hideResult(){
 function renderDailyLoginReward(){
  const button=$("daily-bonus-button"),status=$("daily-bonus-status");
  const bonus=state.dailyLoginReward;
+
  if(!state.player||!bonus){
-  button.textContent="НЕДОСТУПНО";button.disabled=true;
-  status.textContent="Открой игру через Telegram.";return;
+  button.textContent="НЕДОСТУПНО";
+  button.disabled=true;
+  status.textContent="Открой игру через Telegram.";
+  return;
  }
  if(bonus.claimed||!bonus.available){
-  button.textContent="БОНУС ПОЛУЧЕН";button.className="claimed";button.disabled=true;
-  status.textContent="Возвращайся завтра за новой наградой!";return;
+  button.textContent="БОНУС ПОЛУЧЕН";
+  button.className="claimed";
+  button.disabled=true;
+  status.textContent="Возвращайся завтра за новой наградой!";
+  return;
  }
- button.textContent="ЗАБРАТЬ 10 000 🪙";button.className="";
- button.disabled=state.busy;status.textContent="Твой ежедневный бонус уже ждёт тебя!";
+ button.textContent="ЗАБРАТЬ 10 000 🪙";
+ button.className="";
+ button.disabled=state.busy;
+ status.textContent="Твой ежедневный бонус уже ждёт тебя!";
 }
 async function claimDailyLoginReward(){
  if(!state.player||state.busy||!tg?.initData||!state.dailyLoginReward?.available)return;
- state.busy=true;updateInterface();setStatus("Получаем ежедневный бонус...");
+
+ state.busy=true;
+ updateInterface();
+ setStatus("Получаем ежедневный бонус...");
+
  try{
   const data=await apiRequest("/api/daily-reward/claim",{initData:tg.initData});
   if(typeof data.balance==="number")setBalance(data.balance);
+
   state.dailyLoginReward={reward:Number(data.reward||10000),claimed:true,available:false};
-  renderDailyLoginReward();setStatus("Ежедневный бонус получен: "+formatCoins(data.reward));
+  renderDailyLoginReward();
+  setStatus("Ежедневный бонус получен: "+formatCoins(data.reward));
   tg?.HapticFeedback?.notificationOccurred("success");
   tg?.showAlert?.("Ежедневный бонус получен!\n+"+formatCoins(data.reward));
  }catch(error){
   if(typeof error.data?.balance==="number")setBalance(error.data.balance);
   if(error.data?.claimed)state.dailyLoginReward={reward:Number(error.data.reward||10000),claimed:true,available:false};
-  setStatus(error.message);tg?.showAlert?.(error.message);
- }finally{state.busy=false;updateInterface()}
+  setStatus(error.message);
+  tg?.showAlert?.(error.message);
+ }finally{
+  state.busy=false;
+  updateInterface();
+ }
 }
 
 /* ЕЖЕДНЕВНЫЕ ЗАДАНИЯ */
 function renderDailyTasks(){
- const list=$("daily-list");list.replaceChildren();
+ const list=$("daily-list");
+ list.replaceChildren();
  const tasks=Array.isArray(state.dailyTasks)?state.dailyTasks:[];
+
  if(!tasks.length){
-  const empty=document.createElement("div");empty.className="loading";
+  const empty=document.createElement("div");
+  empty.className="loading";
   empty.textContent=state.player?"Ежедневные задания пока не загружены.":"Открой игру через Telegram.";
-  list.appendChild(empty);$("daily-count").textContent="0 / 5";
-  $("daily-progress").style.width="0%";$("daily-complete").classList.add("hidden");
-  $("mini-task-count").textContent="0 / 5";return;
+  list.appendChild(empty);
+  $("daily-count").textContent="0 / 5";
+  $("daily-progress").style.width="0%";
+  $("daily-complete").classList.add("hidden");
+  $("mini-task-count").textContent="0 / 5";
+  return;
  }
+
  const completed=tasks.filter(t=>t.completed).length,total=tasks.length;
  $("daily-count").textContent=completed+" / "+total;
  $("daily-progress").style.width=(completed/total*100)+"%";
  $("daily-complete").classList.toggle("hidden",completed!==total);
  $("mini-task-count").textContent=completed+" / "+total;
+
  for(const task of tasks){
-  const card=document.createElement("div");card.className="daily-card";
-  const top=document.createElement("div");top.className="daily-card-top";
-  const title=document.createElement("h3");title.textContent=task.title||"Ежедневное задание";
-  const reward=document.createElement("div");reward.className="daily-reward";
+  const card=document.createElement("div");
+  card.className="daily-card";
+
+  const top=document.createElement("div");
+  top.className="daily-card-top";
+
+  const title=document.createElement("h3");
+  title.textContent=task.title||"Ежедневное задание";
+
+  const reward=document.createElement("div");
+  reward.className="daily-reward";
   reward.textContent="+"+Number(task.reward||0).toLocaleString("ru-RU")+" 🪙";
   top.append(title,reward);
-  const desc=document.createElement("p");desc.className="daily-description";desc.textContent=task.description||"";
-  const info=document.createElement("div");info.className="daily-progress-info";
-  const label=document.createElement("span");label.textContent="Прогресс";
-  const current=Math.max(0,Number(task.progress||0)),target=Math.max(1,Number(task.target||1));
-  const value=document.createElement("strong");value.textContent=Math.min(current,target)+" / "+target;
+
+  const desc=document.createElement("p");
+  desc.className="daily-description";
+  desc.textContent=task.description||"";
+
+  const info=document.createElement("div");
+  info.className="daily-progress-info";
+
+  const label=document.createElement("span");
+  label.textContent="Прогресс";
+
+  const current=Math.max(0,Number(task.progress||0));
+  const target=Math.max(1,Number(task.target||1));
+
+  const value=document.createElement("strong");
+  value.textContent=Math.min(current,target)+" / "+target;
   info.append(label,value);
-  const track=document.createElement("div");track.className="daily-progress-track";
-  const fill=document.createElement("div");fill.className="daily-progress-fill";
-  fill.style.width=Math.min(100,current/target*100)+"%";track.appendChild(fill);
+
+  const track=document.createElement("div");
+  track.className="daily-progress-track";
+
+  const fill=document.createElement("div");
+  fill.className="daily-progress-fill";
+  fill.style.width=Math.min(100,current/target*100)+"%";
+  track.appendChild(fill);
+
   const button=document.createElement("button");
-  if(task.claimed){button.textContent="НАГРАДА ПОЛУЧЕНА";button.className="claimed";button.disabled=true}
-  else if(task.completed){
+
+  if(task.claimed){
+   button.textContent="НАГРАДА ПОЛУЧЕНА";
+   button.className="claimed";
+   button.disabled=true;
+  }else if(task.completed){
    button.textContent="ПОЛУЧИТЬ "+Number(task.reward||0).toLocaleString("ru-RU")+" 🪙";
-   button.className="claim-ready";button.disabled=state.busy;
+   button.className="claim-ready";
+   button.disabled=state.busy;
    button.addEventListener("click",()=>claimDailyTask(task.code));
-  }else{button.textContent="В ПРОЦЕССЕ";button.className="in-progress";button.disabled=true}
-  card.append(top,desc,info,track,button);list.appendChild(card);
+  }else{
+   button.textContent="В ПРОЦЕССЕ";
+   button.className="in-progress";
+   button.disabled=true;
+  }
+
+  card.append(top,desc,info,track,button);
+  list.appendChild(card);
  }
 }
+
 async function refreshDailyTasks(){
  if(!tg?.initData)return;
  try{
   const data=await apiRequest("/api/auth",{initData:tg.initData});
-  if(Array.isArray(data.dailyTasks)){state.dailyTasks=data.dailyTasks;renderDailyTasks()}
- }catch(e){console.error("Не удалось обновить задания:",e)}
+  if(Array.isArray(data.dailyTasks)){
+   state.dailyTasks=data.dailyTasks;
+   renderDailyTasks();
+  }
+ }catch(e){
+  console.error("Не удалось обновить задания:",e);
+ }
 }
+
 async function claimDailyTask(taskCode){
  if(!state.player||state.busy||!tg?.initData||!taskCode)return;
  const task=state.dailyTasks.find(t=>t.code===taskCode);
  if(!task||!task.completed||task.claimed)return;
- state.busy=true;updateInterface();setStatus("Получаем награду за задание...");
+
+ state.busy=true;
+ updateInterface();
+ setStatus("Получаем награду за задание...");
+
  try{
   const data=await apiRequest("/api/daily-tasks/claim",{initData:tg.initData,taskCode});
   if(typeof data.balance==="number")setBalance(data.balance);
-  if(Array.isArray(data.dailyTasks))state.dailyTasks=data.dailyTasks;else task.claimed=true;
-  renderDailyTasks();setStatus("Награда за задание получена: "+formatCoins(data.reward||task.reward));
+  if(Array.isArray(data.dailyTasks))state.dailyTasks=data.dailyTasks;
+  else task.claimed=true;
+
+  renderDailyTasks();
+  setStatus("Награда за задание получена: "+formatCoins(data.reward||task.reward));
   tg?.HapticFeedback?.notificationOccurred("success");
   tg?.showAlert?.("Задание выполнено!\nПолучено: "+formatCoins(data.reward||task.reward));
  }catch(error){
   if(typeof error.data?.balance==="number")setBalance(error.data.balance);
   if(Array.isArray(error.data?.dailyTasks))state.dailyTasks=error.data.dailyTasks;
-  setStatus(error.message);tg?.showAlert?.(error.message);
- }finally{state.busy=false;updateInterface()}
+  setStatus(error.message);
+  tg?.showAlert?.(error.message);
+ }finally{
+  state.busy=false;
+  updateInterface();
+ }
 }
 
 /* УХОД ЗА НОМЕРАМИ */
 function renderCarePanel(item){
  const panel=document.createElement("div");
  panel.className="care-panel";
+
  const title=document.createElement("div");
  title.className="care-title";
  title.textContent="🛠 УХОД ЗА НОМЕРОМ";
+
  const description=document.createElement("div");
  description.className="stored-details";
  description.textContent="Поддерживай номер в хорошем состоянии. Результат процедуры определяется случайно.";
@@ -740,11 +784,14 @@ function renderCarePanel(item){
 
  const cleaning=document.createElement("div");
  cleaning.className="care-group";
+
  const cleaningTitle=document.createElement("div");
  cleaningTitle.className="care-group-title";
  cleaningTitle.textContent="🧽 ЧИСТКА";
+
  const cleaningButtons=document.createElement("div");
  cleaningButtons.className="care-buttons";
+
  for(const option of CARE_CONFIG.cleaning.levels){
   const button=document.createElement("button");
   button.textContent=option.label+"\n"+formatCoins(option.price);
@@ -756,11 +803,14 @@ function renderCarePanel(item){
 
  const restoration=document.createElement("div");
  restoration.className="care-group";
+
  const restorationTitle=document.createElement("div");
  restorationTitle.className="care-group-title";
  restorationTitle.textContent="🔧 ВОССТАНОВЛЕНИЕ";
+
  const restorationButtons=document.createElement("div");
  restorationButtons.className="care-buttons";
+
  for(const option of CARE_CONFIG.restoration.levels){
   const button=document.createElement("button");
   button.textContent=option.label+"\n"+formatCoins(option.price);
@@ -775,6 +825,7 @@ function renderCarePanel(item){
  fullButton.textContent="✨ ПОЛНЫЙ УХОД · "+formatCoins(CARE_CONFIG.full.price);
  fullButton.disabled=state.busy;
  fullButton.addEventListener("click",()=>performCare(item.id,"full",1,CARE_CONFIG.full.price));
+
  panel.append(cleaning,restoration,fullButton);
  return panel;
 }
@@ -783,13 +834,16 @@ async function performCare(numberId,type,level,price){
  if(!state.player||state.busy||!tg?.initData)return;
  const item=state.storedNumbers.find(n=>n.id===numberId);
  if(!item)return;
+
  if(Number(state.player.balance)<price){
   setStatus("Недостаточно монет для этой процедуры.");
   tg?.showAlert?.("Недостаточно монет!\nНе хватает: "+formatCoins(price-Number(state.player.balance)));
   return;
  }
+
  const procedureName=type==="cleaning"?"чистку":
   type==="restoration"?"восстановление":"полный уход";
+
  if(!await confirmAction(
   "Выполнить процедуру «"+procedureName+"» для номера "+item.number+
   " за "+formatCoins(price)+"?"
@@ -798,30 +852,39 @@ async function performCare(numberId,type,level,price){
  state.busy=true;
  updateInterface();
  setStatus("Выполняем уход за номером "+item.number+"...");
+
  try{
   if(!state.careRequestIds[numberId]){
    state.careRequestIds[numberId]=createRequestId();
   }
+
   const data=await apiRequest(
    "/api/numbers/"+encodeURIComponent(numberId)+"/care",
    {initData:tg.initData,type,level,requestId:state.careRequestIds[numberId]}
   );
+
   state.careRequestIds[numberId]=null;
   if(typeof data.balance==="number")setBalance(data.balance);
+
   const updatedNumber=data.number||data.updatedNumber;
   if(updatedNumber){
    state.storedNumbers=state.storedNumbers.map(n=>
     n.id===numberId?updatedNumber:n
    );
   }
+
   renderStorage();
+
   const result=data.outcome||data.result||{};
   const resultName=typeof result==="string"
    ?result:(result.name||result.title||result.label||"Процедура завершена");
+
   const resultDescription=
    result.description||result.message||data.message||"Характеристики номера обновлены.";
+
   setStatus("Уход за номером "+item.number+" завершён!");
   tg?.HapticFeedback?.notificationOccurred("success");
+
   tg?.showAlert?.(
    "УХОД ЗАВЕРШЁН\n\n"+
    "Номер: "+item.number+"\n"+
@@ -848,11 +911,15 @@ async function performCare(numberId,type,level,price){
 /* ХРАНИЛИЩЕ */
 function renderStorage(){
  const used=state.storedNumbers.length;
+
  $("storage-count").textContent=used+" / "+MAX_STORAGE;
  $("mini-storage-count").textContent=used+" / "+MAX_STORAGE;
  $("storage-progress").style.width=Math.min(100,used/MAX_STORAGE*100)+"%";
  $("storage-opened").textContent="Открыто мест: "+state.storageSlots+" из "+MAX_STORAGE;
- const list=$("storage-list");list.replaceChildren();
+
+ const list=$("storage-list");
+ list.replaceChildren();
+
  if(!used){
   const e=document.createElement("div");
   e.className="empty";
@@ -860,18 +927,23 @@ function renderStorage(){
   list.appendChild(e);
   return;
  }
+
  for(const item of state.storedNumbers){
   const card=document.createElement("div");
   card.className="stored-card";
+
   const top=document.createElement("div");
   top.className="stored-top";
+
   const number=document.createElement("strong");
   number.className="stored-number";
   number.textContent=item.number;
+
   const rarity=document.createElement("span");
   rarity.className="stored-rarity";
   rarity.textContent=item.rarityName;
   top.append(number,rarity);
+
   const c=item.characteristics||{};
   const details=document.createElement("div");
   details.className="stored-details";
@@ -881,9 +953,11 @@ function renderStorage(){
    " · Износ: "+(c.wear??"—")+"%"+
    " · Возраст: "+(c.age??"—")+" лет"+
    " · Сохранность: "+(c.preservation??"—")+"%";
+
   const condition=document.createElement("div");
   condition.className="condition-label";
   condition.textContent="Состояние: "+(item.condition||"Не определено");
+
   const p=item.baseSellPrice||{};
   const price=document.createElement("div");
   price.className="stored-price";
@@ -892,58 +966,108 @@ function renderStorage(){
    Number(p.min||0).toLocaleString("ru-RU")+
    " – "+
    Number(p.max||0).toLocaleString("ru-RU")+" 🪙";
+
   const carePanel=renderCarePanel(item);
+
   const button=document.createElement("button");
   button.className="sell-stored";
   button.textContent="ПРОДАТЬ НОМЕР";
   button.disabled=state.busy;
   button.addEventListener("click",()=>sellStoredNumber(item.id));
+
   card.append(top,details,condition,price,carePanel,button);
   list.appendChild(card);
  }
 }
 
 function renderStorageShop(){
- const shop=$("storage-shop");shop.replaceChildren();
+ const shop=$("storage-shop");
+ shop.replaceChildren();
+
  for(let slot=2;slot<=MAX_STORAGE;slot++){
-  const card=document.createElement("div");card.className="slot-card";
+  const card=document.createElement("div");
+  card.className="slot-card";
+
   const info=document.createElement("div");
-  const title=document.createElement("div");title.className="slot-title";title.textContent="Место №"+slot;
-  const price=document.createElement("div");price.className="slot-price";price.textContent=formatCoins(STORAGE_PRICES[slot]);
-  const status=document.createElement("div");status.className="slot-status";
+
+  const title=document.createElement("div");
+  title.className="slot-title";
+  title.textContent="Место №"+slot;
+
+  const price=document.createElement("div");
+  price.className="slot-price";
+  price.textContent=formatCoins(STORAGE_PRICES[slot]);
+
+  const status=document.createElement("div");
+  status.className="slot-status";
+
   const button=document.createElement("button");
+
   if(slot<=state.storageSlots){
-   status.textContent="Уже открыто";button.textContent="ОТКРЫТО";button.className="opened";button.disabled=true
+   status.textContent="Уже открыто";
+   button.textContent="ОТКРЫТО";
+   button.className="opened";
+   button.disabled=true;
   }else if(slot===state.storageSlots+1){
-   status.textContent="Следующее доступное место";button.textContent="КУПИТЬ";
+   status.textContent="Следующее доступное место";
+   button.textContent="КУПИТЬ";
    button.disabled=!state.player||state.busy||Number(state.player.balance)<STORAGE_PRICES[slot];
    button.addEventListener("click",purchaseStorage);
   }else{
-   status.textContent="Сначала открой предыдущее место";button.textContent="ЗАКРЫТО";button.disabled=true
+   status.textContent="Сначала открой предыдущее место";
+   button.textContent="ЗАКРЫТО";
+   button.disabled=true;
   }
-  info.append(title,price,status);card.append(info,button);shop.appendChild(card);
+
+  info.append(title,price,status);
+  card.append(info,button);
+  shop.appendChild(card);
  }
 }
 
 /* ПОКУПКА МЕСТА */
 async function purchaseStorage(){
  if(!state.player||state.busy||!tg?.initData)return;
+
  const slot=state.storageSlots+1,price=STORAGE_PRICES[slot];
- if(!price||Number(state.player.balance)<price){setStatus("Недостаточно монет для покупки.");return}
+ if(!price||Number(state.player.balance)<price){
+  setStatus("Недостаточно монет для покупки.");
+  return;
+ }
+
  if(!await confirmAction("Открыть место №"+slot+" за "+formatCoins(price)+"?"))return;
- state.busy=true;updateInterface();setStatus("Покупаем место хранилища...");
+
+ state.busy=true;
+ updateInterface();
+ setStatus("Покупаем место хранилища...");
+
  try{
   if(!state.purchaseRequestId)state.purchaseRequestId=createRequestId();
-  const data=await apiRequest("/api/storage/purchase",{initData:tg.initData,requestId:state.purchaseRequestId});
-  state.purchaseRequestId=null;setBalance(data.balance);state.storageSlots=Number(data.storageSlots);
-  renderStorage();setStatus("Место №"+data.purchasedSlot+" открыто!");
+
+  const data=await apiRequest("/api/storage/purchase",{
+   initData:tg.initData,
+   requestId:state.purchaseRequestId
+  });
+
+  state.purchaseRequestId=null;
+  setBalance(data.balance);
+  state.storageSlots=Number(data.storageSlots);
+
+  renderStorage();
+  setStatus("Место №"+data.purchasedSlot+" открыто!");
+
   tg?.HapticFeedback?.notificationOccurred("success");
   tg?.showAlert?.("Место хранилища открыто!\nТеперь доступно: "+state.storageSlots+" из 5");
  }catch(error){
   if(error.status&&error.status<500)state.purchaseRequestId=null;
   if(typeof error.data?.balance==="number")setBalance(error.data.balance);
-  setStatus(error.message);tg?.showAlert?.(error.message);
- }finally{state.busy=false;updateInterface();renderStorage()}
+  setStatus(error.message);
+  tg?.showAlert?.(error.message);
+ }finally{
+  state.busy=false;
+  updateInterface();
+  renderStorage();
+ }
 }
 
 /* ПРОКАЧКА */
@@ -951,65 +1075,129 @@ const UPGRADE_CONFIG={
  speed:{
   name:"Скорость вращения",icon:"⚡",
   description:"Ускоряет вращение во время анимации генерации.",
-  bonuses:[2,3,4,5,6],prices:[35000,75000,150000,300000,550000]
+  bonuses:[2,3,4,5,6],
+  prices:[35000,75000,150000,300000,550000]
  },
  luck:{
   name:"Шанс хорошего номера",icon:"🍀",
   description:"Улучшение удачи. Влияние на вероятности подключим после утверждения формулы.",
-  bonuses:[5,10,15,20,25],prices:[50000,110000,230000,450000,850000]
+  bonuses:[5,10,15,20,25],
+  prices:[50000,110000,230000,450000,850000]
  }
 };
+
 function getUpgradeLevel(branch){
  const all=state.upgrades||{},item=all[branch]||{};
  const snake=branch==="speed"?"speed_level":"luck_level";
  const value=item.level??item.currentLevel??all[branch+"Level"]??all[snake]??0;
  return Math.max(0,Math.min(5,Number(value)||0));
 }
+
 function renderUpgradeShop(){
- const shop=$("upgrade-shop");shop.replaceChildren();
+ const shop=$("upgrade-shop");
+ shop.replaceChildren();
+
  for(const branch of ["speed","luck"]){
-  const config=UPGRADE_CONFIG[branch],level=getUpgradeLevel(branch),maxed=level>=5;
-  const card=document.createElement("div");card.className="upgrade-card";
-  const icon=document.createElement("div");icon.className="upgrade-icon";icon.textContent=config.icon;
-  const title=document.createElement("h3");title.textContent=config.name;
-  const desc=document.createElement("p");desc.textContent=config.description;
-  const levelText=document.createElement("div");levelText.className="upgrade-level";levelText.textContent="Уровень "+level+" / 5";
-  const track=document.createElement("div");track.className="upgrade-track";
-  const fill=document.createElement("div");fill.className="upgrade-fill";fill.style.width=level/5*100+"%";track.appendChild(fill);
-  const bonus=document.createElement("div");bonus.className="upgrade-bonus";
-  const current=level>0?(branch==="speed"?config.bonuses.slice(0,level).reduce((a,b)=>a+b,0):config.bonuses[level-1]):0;
+  const config=UPGRADE_CONFIG[branch];
+  const level=getUpgradeLevel(branch);
+  const maxed=level>=5;
+
+  const card=document.createElement("div");
+  card.className="upgrade-card";
+
+  const icon=document.createElement("div");
+  icon.className="upgrade-icon";
+  icon.textContent=config.icon;
+
+  const title=document.createElement("h3");
+  title.textContent=config.name;
+
+  const desc=document.createElement("p");
+  desc.textContent=config.description;
+
+  const levelText=document.createElement("div");
+  levelText.className="upgrade-level";
+  levelText.textContent="Уровень "+level+" / 5";
+
+  const track=document.createElement("div");
+  track.className="upgrade-track";
+
+  const fill=document.createElement("div");
+  fill.className="upgrade-fill";
+  fill.style.width=level/5*100+"%";
+  track.appendChild(fill);
+
+  const bonus=document.createElement("div");
+  bonus.className="upgrade-bonus";
+
+  const current=level>0
+   ?(branch==="speed"?config.bonuses.slice(0,level).reduce((a,b)=>a+b,0):config.bonuses[level-1])
+   :0;
+
   bonus.textContent=(branch==="speed"?"Текущий бонус: +":"Текущий уровень бонуса: +")+current+"%"+
    (maxed?" · Максимум достигнут":" · Следующий уровень: +"+config.bonuses[level]+"%");
-  const price=document.createElement("div");price.className="upgrade-price";
+
+  const price=document.createElement("div");
+  price.className="upgrade-price";
   price.textContent=maxed?"Все уровни куплены":"Цена: "+formatCoins(config.prices[level]);
+
   const button=document.createElement("button");
-  if(maxed){button.textContent="МАКСИМУМ";button.className="opened";button.disabled=true}
-  else{
-   button.className="primary";button.textContent="УЛУЧШИТЬ";
+
+  if(maxed){
+   button.textContent="МАКСИМУМ";
+   button.className="opened";
+   button.disabled=true;
+  }else{
+   button.className="primary";
+   button.textContent="УЛУЧШИТЬ";
    button.disabled=!state.player||state.busy||Number(state.player.balance)<config.prices[level];
    button.addEventListener("click",()=>purchaseUpgrade(branch));
   }
-  card.append(icon,title,desc,levelText,track,bonus,price,button);shop.appendChild(card);
+
+  card.append(icon,title,desc,levelText,track,bonus,price,button);
+  shop.appendChild(card);
  }
 }
+
 async function purchaseUpgrade(branch){
  if(!state.player||state.busy||!tg?.initData)return;
+
  const config=UPGRADE_CONFIG[branch],level=getUpgradeLevel(branch);
  if(!config||level>=5)return;
+
  const price=config.prices[level];
- if(Number(state.player.balance)<price){setStatus("Недостаточно монет для покупки улучшения.");return}
+ if(Number(state.player.balance)<price){
+  setStatus("Недостаточно монет для покупки улучшения.");
+  return;
+ }
+
  if(!await confirmAction("Купить улучшение «"+config.name+"», уровень "+(level+1)+", за "+formatCoins(price)+"?"))return;
- state.busy=true;updateInterface();setStatus("Покупаем улучшение...");
+
+ state.busy=true;
+ updateInterface();
+ setStatus("Покупаем улучшение...");
+
  try{
   if(!state.upgradeRequestIds[branch])state.upgradeRequestIds[branch]=createRequestId();
-  const data=await apiRequest("/api/upgrades/purchase",{initData:tg.initData,branch,requestId:state.upgradeRequestIds[branch]});
+
+  const data=await apiRequest("/api/upgrades/purchase",{
+   initData:tg.initData,
+   branch,
+   requestId:state.upgradeRequestIds[branch]
+  });
+
   state.upgradeRequestIds[branch]=null;
   if(typeof data.balance==="number")setBalance(data.balance);
+
   if(data.upgrades)state.upgrades=data.upgrades;
   else{
    state.upgrades=state.upgrades||{};
-   state.upgrades[branch]={...(state.upgrades[branch]||{}),level:Number(data.level||level+1)}
+   state.upgrades[branch]={
+    ...(state.upgrades[branch]||{}),
+    level:Number(data.level||level+1)
+   };
   }
+
   setStatus("Улучшение «"+config.name+"» повышено до уровня "+getUpgradeLevel(branch)+"!");
   tg?.HapticFeedback?.notificationOccurred("success");
   tg?.showAlert?.("Улучшение куплено!\n"+config.name+": уровень "+getUpgradeLevel(branch)+" из 5.");
@@ -1017,17 +1205,24 @@ async function purchaseUpgrade(branch){
   if(error.status&&error.status<500)state.upgradeRequestIds[branch]=null;
   if(typeof error.data?.balance==="number")setBalance(error.data.balance);
   if(error.data?.upgrades)state.upgrades=error.data.upgrades;
-  setStatus(error.message);tg?.showAlert?.(error.message);
- }finally{state.busy=false;updateInterface()}
+  setStatus(error.message);
+  tg?.showAlert?.(error.message);
+ }finally{
+  state.busy=false;
+  updateInterface();
+ }
 }
 
 /* ОБЩЕЕ ОБНОВЛЕНИЕ */
 function updateInterface(){
  const pending=Boolean(state.pendingNumber);
+
  $("generate").disabled=!state.player||state.busy||pending;
  $("generate").textContent=pending?"СНАЧАЛА РЕШИ СУДЬБУ НОМЕРА":"ГЕНЕРИРОВАТЬ";
+
  $("keep").disabled=state.busy||!pending;
  $("sell").disabled=state.busy||!pending;
+
  renderStorageShop();
  renderUpgradeShop();
  renderDailyTasks();
@@ -1039,11 +1234,17 @@ async function loadPlayer(){
  if(!tg?.initData){
   setStatus("Открой игру через Telegram");
   $("balance").textContent="—";
-  renderStorageShop();renderDailyTasks();renderDailyLoginReward();return;
+  renderStorageShop();
+  renderDailyTasks();
+  renderDailyLoginReward();
+  return;
  }
+
  setStatus("Загрузка профиля...");
+
  try{
   const data=await apiRequest("/api/auth",{initData:tg.initData});
+
   state.player=data.player;
   state.pendingNumber=data.pendingNumber||null;
   state.storedNumbers=data.storedNumbers||[];
@@ -1051,16 +1252,24 @@ async function loadPlayer(){
   state.upgrades=data.upgrades||null;
   state.dailyTasks=Array.isArray(data.dailyTasks)?data.dailyTasks:[];
   state.dailyLoginReward=data.dailyLoginReward||null;
+
   setBalance(data.player.balance);
   setStatus("Игрок: "+(data.player.first_name||"Игрок"));
-  renderStorage();renderDailyTasks();renderDailyLoginReward();
+
+  renderStorage();
+  renderDailyTasks();
+  renderDailyLoginReward();
+
   if(state.pendingNumber){
    displayNumber(state.pendingNumber,{
     showActions:true,
     heading:"НЕ ЗАВЕРШЁННАЯ ГЕНЕРАЦИЯ",
     note:"Этот номер уже был создан и оплачен. Реши, сохранить его или продать."
    });
-  }else hideResult();
+  }else{
+   hideResult();
+  }
+
   updateInterface();
  }catch(error){
   setStatus(error.message);
@@ -1072,95 +1281,177 @@ async function loadPlayer(){
 /* ГЕНЕРАЦИЯ И АНИМАЦИЯ */
 async function generate(){
  if(!state.player||!tg?.initData||state.busy||state.pendingNumber)return;
- if(Number(state.player.balance)<GENERATION_COST){setStatus("Недостаточно монет для генерации.");return}
- state.busy=true;updateInterface();setStatus("Создаём твой номер...");
+
+ if(Number(state.player.balance)<GENERATION_COST){
+  setStatus("Недостаточно монет для генерации.");
+  return;
+ }
+
+ state.busy=true;
+ updateInterface();
+ setStatus("Создаём твой номер...");
+
  try{
   if(!state.requestId)state.requestId=createRequestId();
-  const data=await apiRequest("/api/generate",{initData:tg.initData,requestId:state.requestId});
-  state.requestId=null;setBalance(data.balance);state.pendingNumber=data.number;
+
+  const data=await apiRequest("/api/generate",{
+   initData:tg.initData,
+   requestId:state.requestId
+  });
+
+  state.requestId=null;
+  setBalance(data.balance);
+  state.pendingNumber=data.number;
+
   displayNumber(data.number,{
    showActions:true,
    heading:"ТВОЙ РЕЗУЛЬТАТ",
    note:"Номер создан! Забери его в хранилище или продай."
   });
+
   renderPlate("result-plate-main","result-region",data.number);
+
+  /* Прячем кнопки, пока вращаются символы */
   $("result-actions").classList.add("hidden");
+
   setStatus("Номер создан! Прокручиваем символы...");
+
+  /* Анимация непосредственно в карточке генератора */
   await animatePlate("result-plate-main","result-region",data.number);
+
+  /* После остановки символов сразу показываем выбор */
   $("result-actions").classList.remove("hidden");
+
   setStatus("Новый номер успешно создан!");
   tg?.HapticFeedback?.notificationOccurred("success");
+
   await refreshDailyTasks();
+
  }catch(error){
   if(typeof error.data?.balance==="number")setBalance(error.data.balance);
   if(error.status&&error.status<500)state.requestId=null;
-  setStatus(error.message);tg?.showAlert?.(error.message);
- }finally{state.busy=false;updateInterface()}
+  setStatus(error.message);
+  tg?.showAlert?.(error.message);
+ }finally{
+  state.busy=false;
+  updateInterface();
+ }
 }
 
 /* СОХРАНЕНИЕ */
 async function keepNumber(){
  if(!state.pendingNumber||state.busy||!tg?.initData)return;
- state.busy=true;updateInterface();setStatus("Сохраняем номер...");
+
+ state.busy=true;
+ updateInterface();
+ setStatus("Сохраняем номер...");
+
  try{
-  const data=await apiRequest("/api/numbers/"+encodeURIComponent(state.pendingNumber.id)+"/keep",{initData:tg.initData});
+  const data=await apiRequest(
+   "/api/numbers/"+encodeURIComponent(state.pendingNumber.id)+"/keep",
+   {initData:tg.initData}
+  );
+
   state.pendingNumber=null;
   state.storageSlots=Number(data.storageSlots);
   state.storedNumbers=[data.number,...state.storedNumbers.filter(n=>n.id!==data.number.id)];
+
   setBalance(data.balance);
   renderStorage();
+
   displayNumber(data.number,{
    showActions:false,
    heading:"НОМЕР СОХРАНЁН",
    note:"Номер помещён в хранилище. Занято мест: "+data.storageUsed+" из 5."
   });
+
   setStatus("Номер добавлен в твою коллекцию!");
   await refreshDailyTasks();
+
  }catch(error){
-  setStatus(error.message);tg?.showAlert?.(error.message)
+  setStatus(error.message);
+  tg?.showAlert?.(error.message);
+ }finally{
+  state.busy=false;
+  updateInterface();
+  renderStorage();
  }
- finally{state.busy=false;updateInterface();renderStorage()}
 }
 
 /* ПРОДАЖА */
 async function sellNumber(){
  if(!state.pendingNumber||state.busy||!tg?.initData)return;
+
  if(!await confirmAction("Продать номер "+state.pendingNumber.number+"?"))return;
- state.busy=true;updateInterface();
+
+ state.busy=true;
+ updateInterface();
+
  try{
-  const data=await apiRequest("/api/numbers/"+encodeURIComponent(state.pendingNumber.id)+"/sell",{initData:tg.initData});
-  state.pendingNumber=null;setBalance(data.balance);
+  const data=await apiRequest(
+   "/api/numbers/"+encodeURIComponent(state.pendingNumber.id)+"/sell",
+   {initData:tg.initData}
+  );
+
+  state.pendingNumber=null;
+  setBalance(data.balance);
+
   displayNumber(data.number,{
    showActions:false,
    heading:"НОМЕР ПРОДАН",
    soldPrice:data.soldPrice,
    note:"На баланс начислено "+formatCoins(data.soldPrice)+"."
   });
+
   setStatus("Номер успешно продан!");
   await refreshDailyTasks();
+
  }catch(error){
-  setStatus(error.message);tg?.showAlert?.(error.message)
+  setStatus(error.message);
+  tg?.showAlert?.(error.message);
+ }finally{
+  state.busy=false;
+  updateInterface();
+  renderStorage();
  }
- finally{state.busy=false;updateInterface();renderStorage()}
 }
+
 async function sellStoredNumber(numberId){
  if(!state.player||state.busy||!tg?.initData)return;
+
  const item=state.storedNumbers.find(n=>n.id===numberId);
  if(!item)return;
+
  if(!await confirmAction("Продать сохранённый номер "+item.number+"?"))return;
- state.busy=true;updateInterface();setStatus("Продаём сохранённый номер...");
+
+ state.busy=true;
+ updateInterface();
+ setStatus("Продаём сохранённый номер...");
+
  try{
-  const data=await apiRequest("/api/numbers/"+encodeURIComponent(numberId)+"/sell",{initData:tg.initData});
+  const data=await apiRequest(
+   "/api/numbers/"+encodeURIComponent(numberId)+"/sell",
+   {initData:tg.initData}
+  );
+
   setBalance(data.balance);
   state.storedNumbers=state.storedNumbers.filter(n=>n.id!==numberId);
+
   renderStorage();
+
   setStatus("Номер "+item.number+" продан за "+formatCoins(data.soldPrice)+".");
   tg?.showAlert?.("Номер продан!\nПолучено: "+formatCoins(data.soldPrice));
+
   await refreshDailyTasks();
+
  }catch(error){
-  setStatus(error.message);tg?.showAlert?.(error.message)
+  setStatus(error.message);
+  tg?.showAlert?.(error.message);
+ }finally{
+  state.busy=false;
+  updateInterface();
+  renderStorage();
  }
- finally{state.busy=false;updateInterface();renderStorage()}
 }
 
 $("generate").addEventListener("click",generate);
