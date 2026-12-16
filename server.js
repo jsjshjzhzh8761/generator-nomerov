@@ -48,6 +48,113 @@ const UPGRADE_CONFIG = {
 };
 
 // ========================================
+// УХОД ЗА НОМЕРАМИ
+// ========================================
+
+const CARE_CONFIG = {
+    cleaning: {
+        name: "Чистка",
+        prices: [2000, 5000, 10000]
+    },
+    restoration: {
+        name: "Восстановление",
+        prices: [5000, 12000, 25000]
+    },
+    full: {
+        name: "Полный уход",
+        prices: [35000]
+    }
+};
+
+const CARE_OUTCOMES = [
+    { id: "excellent", name: "Отличный результат", weight: 20 },
+    { id: "ordinary", name: "Обычный результат", weight: 60 },
+    { id: "failed", name: "Неудачный результат", weight: 20 }
+];
+
+function randomCareOutcome() {
+    const roll = crypto.randomInt(0, 100);
+
+    if (roll < 20) return CARE_OUTCOMES[0];
+    if (roll < 80) return CARE_OUTCOMES[1];
+
+    return CARE_OUTCOMES[2];
+}
+
+function clampStat(value) {
+    return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+function calculateCondition(characteristics) {
+    const cleanliness = clampStat(Number(characteristics.cleanliness ?? 0));
+    const wear = clampStat(Number(characteristics.wear ?? 0));
+    const preservation = clampStat(Number(characteristics.preservation ?? 0));
+
+    const score = Math.round(
+        (cleanliness + (100 - wear) + preservation) / 3
+    );
+
+    if (score < 35) return "Плохое";
+    if (score < 55) return "Среднее";
+    if (score < 75) return "Хорошее";
+
+    return "Отличное";
+}
+
+function applyCare(characteristics, careType, level, outcome) {
+    const result = {
+        cleanliness: clampStat(Number(characteristics.cleanliness ?? 0)),
+        wear: clampStat(Number(characteristics.wear ?? 0)),
+        age: Math.max(0, Math.min(30, Number(characteristics.age ?? 0))),
+        preservation: clampStat(Number(characteristics.preservation ?? 0))
+    };
+
+    const intensity = level;
+
+    let changes;
+
+    if (careType === "cleaning") {
+        changes = {
+            cleanliness: 10 * intensity,
+            wear: 0,
+            preservation: 2 * intensity
+        };
+    } else if (careType === "restoration") {
+        changes = {
+            cleanliness: 2 * intensity,
+            wear: -8 * intensity,
+            preservation: 8 * intensity
+        };
+    } else {
+        changes = {
+            cleanliness: 15,
+            wear: -20,
+            preservation: 20
+        };
+    }
+
+    if (outcome.id === "excellent") {
+        changes.cleanliness *= 1.5;
+        changes.wear *= 1.5;
+        changes.preservation *= 1.5;
+    } else if (outcome.id === "ordinary") {
+        changes.cleanliness *= 0.75;
+        changes.wear *= 0.75;
+        changes.preservation *= 0.75;
+    } else {
+        changes.cleanliness = -Math.max(1, Math.round(Math.abs(changes.cleanliness) * 0.25));
+        changes.wear = Math.max(1, Math.round(Math.abs(changes.wear) * 0.25));
+        changes.preservation = -Math.max(1, Math.round(Math.abs(changes.preservation) * 0.25));
+    }
+
+    result.cleanliness = clampStat(result.cleanliness + changes.cleanliness);
+    result.wear = clampStat(result.wear + changes.wear);
+    result.preservation = clampStat(result.preservation + changes.preservation);
+
+    return result;
+}
+
+// ========================================
 // ЕЖЕДНЕВНЫЕ ЗАДАНИЯ
 // ========================================
 
@@ -1010,6 +1117,170 @@ app.post("/api/numbers/:id/sell", async (req, res) => {
 });
 
 // ========================================
+// УХОД ЗА НОМЕРОМ
+// ========================================
+
+app.post("/api/numbers/:id/care", async (req, res) => {
+    try {
+        const user = requireTelegramUser(req);
+        const numberId = req.params.id;
+        const careType = req.body?.careType;
+        const level = req.body?.level;
+        const requestId = req.body?.requestId;
+
+        if (!/^[1-9]\d*$/.test(numberId)) {
+            throw new HttpError(400, "Некорректный ID номера");
+        }
+
+        if (!Object.prototype.hasOwnProperty.call(CARE_CONFIG, careType)) {
+            throw new HttpError(400, "Неизвестный вид ухода");
+        }
+
+        if (
+            typeof requestId !== "string" ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)
+        ) {
+            throw new HttpError(400, "Некорректный идентификатор запроса");
+        }
+
+        let selectedLevel = 1;
+
+        if (careType === "full") {
+            selectedLevel = 1;
+        } else {
+            if (![1, 2, 3].includes(Number(level))) {
+                throw new HttpError(400, "Выбери уровень ухода от 1 до 3");
+            }
+
+            selectedLevel = Number(level);
+        }
+
+        const price = CARE_CONFIG[careType].prices[selectedLevel - 1];
+
+        const result = await withTransaction(async client => {
+            const player = await getPlayerForUpdate(client, user);
+
+            const numberResult = await client.query(
+                `SELECT id, number, rarity, condition,
+                        characteristics, status, sold_price, created_at
+                 FROM numbers
+                 WHERE id = $1 AND player_id = $2
+                 FOR UPDATE`,
+                [numberId, player.id]
+            );
+
+            if (!numberResult.rows.length) {
+                throw new HttpError(404, "Номер не найден");
+            }
+
+            const number = numberResult.rows[0];
+            const saved = number.characteristics || {};
+            const meta = saved._meta || {};
+            const careRequests = Array.isArray(meta.careRequests)
+                ? meta.careRequests
+                : [];
+
+            if (careRequests.includes(requestId)) {
+                return {
+                    duplicate: true,
+                    balance: Number(player.balance),
+                    number: formatNumber(number)
+                };
+            }
+
+            if (number.status !== "stored") {
+                throw new HttpError(409, "Ухаживать можно только за номером в хранилище");
+            }
+
+            if (Number(player.balance) < price) {
+                throw new HttpError(400, "Недостаточно монет для ухода", {
+                    balance: Number(player.balance),
+                    required: price
+                });
+            }
+
+            const outcome = randomCareOutcome();
+
+            const updatedCharacteristics = applyCare(
+                saved,
+                careType,
+                selectedLevel,
+                outcome
+            );
+
+            const condition = calculateCondition(updatedCharacteristics);
+
+            const updatedMeta = {
+                ...meta,
+                careRequests: [...careRequests, requestId].slice(-100)
+            };
+
+            const finalCharacteristics = {
+                ...saved,
+                ...updatedCharacteristics,
+                _meta: updatedMeta
+            };
+
+            const balanceResult = await client.query(
+                `UPDATE players
+                 SET balance = balance - $1
+                 WHERE id = $2 AND balance >= $1
+                 RETURNING balance`,
+                [price, player.id]
+            );
+
+            if (!balanceResult.rows.length) {
+                throw new HttpError(400, "Недостаточно монет для ухода");
+            }
+
+            const updatedNumber = await client.query(
+                `UPDATE numbers
+                 SET characteristics = $1::jsonb,
+                     condition = $2
+                 WHERE id = $3 AND player_id = $4
+                 RETURNING id, number, rarity, condition,
+                           characteristics, status, sold_price, created_at`,
+                [
+                    JSON.stringify(finalCharacteristics),
+                    condition,
+                    numberId,
+                    player.id
+                ]
+            );
+
+            const careName = CARE_CONFIG[careType].name;
+
+            await client.query(
+                `INSERT INTO transactions
+                    (player_id, amount, type, description)
+                 VALUES ($1, $2, 'number_care', $3)`,
+                [
+                    player.id,
+                    -price,
+                    `${careName} номера ${number.number}. ${outcome.name}`
+                ]
+            );
+
+            return {
+                duplicate: false,
+                careType,
+                careName,
+                level: selectedLevel,
+                price,
+                outcome: outcome.id,
+                outcomeName: outcome.name,
+                balance: Number(balanceResult.rows[0].balance),
+                number: formatNumber(updatedNumber.rows[0])
+            };
+        });
+
+        res.json({ success: true, ...result });
+    } catch (error) {
+        return sendError(res, error, "Не удалось выполнить уход за номером");
+    }
+});
+
+// ========================================
 // ПОКУПКА МЕСТА ХРАНИЛИЩА
 // ========================================
 
@@ -1268,6 +1539,7 @@ async function startServer() {
         console.log("Генератор номеров подключён");
         console.log("Сохранение номеров подключено");
         console.log("Продажа номеров подключена");
+        console.log("Уход за номерами подключён");
         console.log("Покупка мест хранилища подключена");
         console.log("Система прокачки подключена");
         console.log("Ежедневные задания подключены");
